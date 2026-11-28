@@ -2341,21 +2341,7 @@ function u8b64(u){var t='';for(var i=0;i<u.length;i++)t+=String.fromCharCode(u[i
 function b64u8(b){b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';var t=atob(b),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;}
 function subtle(){return window.crypto&&crypto.subtle?crypto.subtle:null;}
 var ALG={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'};
-function copyText(t,msg){
-  t=String(t);
-  function done(){toast(msg||'Kopyalandı ✓',2000,true);}
-  function fb(){
-    var ok=false;
-    try{
-      var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
-      ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;-webkit-user-select:text;user-select:text';
-      document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);
-      ok=document.execCommand('copy');document.body.removeChild(ta);
-    }catch(e){ok=false;}
-    if(ok)done();else window.prompt('Avtomatik kopyalanmadı. Kodu əl ilə kopyala:',t);
-  }
-  if(window.isSecureContext&&navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb);}else fb();
-}
+
 function noCrypto(){toast('Bu mühitdə şifrələmə dəstəklənmir (https və ya yerli server lazımdır).',4500);}
 function grantVerify(code){
   var S=subtle();if(!S)return Promise.reject('NC');
@@ -5119,7 +5105,7 @@ setInterval(function(){if(document.visibilityState==='visible')bomBeat();},60000
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')bomBeat();});
 window.addEventListener('pagehide',bomBeat);
 function bomStatTiles(){var s=STATS,tot=(s.w||0)+(s.l||0)+(s.d||0),r=tot?Math.round((s.w||0)/tot*100):0;return'<div class="bom-ptiles"><div><b>'+(s.w||0)+'</b><small>🏆 Qələbə</small></div><div><b>'+(s.l||0)+'</b><small>💀 Məğlubiyyət</small></div><div><b>'+(s.d||0)+'</b><small>🤝 Bərabərlik</small></div><div><b>'+r+'%</b><small>📈 Qələbə %</small></div></div>';}
-document.addEventListener('input',function(e){var i=e.target;if(!i||!i.getAttribute||!i.getAttribute('data-bom-nc'))return;C['bomNc'+i.getAttribute('data-bom-nc')]=i.value;var p=document.getElementById('bom-ns-prev');if(p)p.style.backgroundImage='linear-gradient(90deg,'+(C.bomNc1||'#ff4d4d')+','+(C.bomNc2||'#4d7cff')+','+(C.bomNc1||'#ff4d4d')+')';},true);
+
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-bom-nctoggle],[data-bom-nc-apply],[data-bom-nsel],[data-bom-sellmode]');if(!t)return;e.stopPropagation();e.preventDefault();
   if(t.hasAttribute('data-bom-nctoggle')){C.bomNcOpen=!C.bomNcOpen;render();return;}
   if(t.hasAttribute('data-bom-sellmode')){C.bomSell=!C.bomSell;render();return;}
