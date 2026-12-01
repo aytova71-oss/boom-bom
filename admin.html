@@ -48,6 +48,9 @@ button{font:inherit;cursor:pointer}
     <button class="tile" data-sec="sBan">🚫 Ban</button>
     <button class="tile" data-sec="sBc">📢 Elan göndər</button>
     <button class="tile" data-sec="sLog">📜 Jurnal</button>
+    <button class="tile" data-sec="sRep">📋 Şikayətlər</button>
+    <button class="tile" data-sec="sStat">📊 Statistika</button>
+    <button class="tile" data-sec="sPromo">🎟️ Promo kodlar</button>
   </div>
 
   <div id="sCheck" class="sec hidden">
@@ -90,6 +93,7 @@ button{font:inherit;cursor:pointer}
   <div id="sBan" class="sec hidden">
     <h3>Ban / Banı götür</h3>
     <input id="banReason" maxlength="200" placeholder="Səbəb (oyunçuya göstərilir)">
+    <select id="banDur" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);background:#050c18;color:var(--tx);font:inherit;margin:6px 0"><option value="3600000">1 saat</option><option value="86400000">24 saat</option><option value="604800000">7 gün</option><option value="2592000000">30 gün</option><option value="0" selected>Daimi</option></select>
     <div class="row"><button class="btn red" id="doBan">Ban et</button><button class="btn alt" id="doUnban">Banı götür</button></div>
   </div>
 
@@ -97,6 +101,7 @@ button{font:inherit;cursor:pointer}
     <h3>Hamıya elan</h3>
     <input id="bcTitle" maxlength="60" placeholder="Başlıq">
     <textarea id="bcBody" maxlength="500" placeholder="Elan mətni"></textarea>
+    <input id="bcGift" type="number" inputmode="numeric" min="0" max="1000000" placeholder="Hamıya hədiyyə jeton (istəyə bağlı)">
     <button class="btn" id="doBc">Hamıya göndər</button>
   </div>
 
@@ -104,6 +109,29 @@ button{font:inherit;cursor:pointer}
     <h3>Admin jurnalı</h3>
     <button class="btn alt" id="doLog">Yenilə (son 30)</button>
     <div id="logList" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div id="sRep" class="sec hidden">
+    <h3>Şikayətlər</h3>
+    <button class="btn alt" id="doRep">Yenilə (son 30)</button>
+    <div id="repList" style="margin-top:10px"></div>
+  </div>
+
+  <div id="sStat" class="sec hidden">
+    <h3>Statistika</h3>
+    <button class="btn alt" id="doStat">Yenilə</button>
+    <div id="statBox" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div id="sPromo" class="sec hidden">
+    <h3>Promo kodlar</h3>
+    <div class="row"><input id="pcCode" maxlength="16" placeholder="KOD (4-16 hərf/rəqəm)" style="flex:2"><button class="btn alt" id="pcGen" style="flex:1">🎲 Yarat</button></div>
+    <input id="pcAmt" type="number" inputmode="numeric" min="1" max="1000000" placeholder="Jeton miqdarı">
+    <input id="pcMax" type="number" inputmode="numeric" min="1" max="100000" placeholder="Neçə nəfər istifadə edə bilər">
+    <input id="pcDays" type="number" inputmode="numeric" min="0" max="365" placeholder="Neçə gün keçərlidir (0 = limitsiz)">
+    <button class="btn" id="pcMake">Promo kod yarat</button>
+    <button class="btn alt" id="pcList">Siyahı</button>
+    <div id="pcBox" style="margin-top:10px"></div>
   </div>
 
   <button class="btn alt" id="logout" style="margin-top:18px">Çıxış</button>
@@ -128,7 +156,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog'];
+const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sRep','sStat','sPromo'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -204,17 +232,57 @@ $('doAdd').onclick=()=>grant(1,'addN','addNote');
 $('doDel').onclick=()=>grant(-1,'delN','delNote');
 
 /* Ban */
-async function setBan(v){const id=getId();if(!id)return;try{await db.collection('bans').doc(id).set({banned:v,reason:$('banReason').value.trim().slice(0,200),by:admin.uid,ts:TS()});await log('ban',id,v?'ban':'unban');toast(v?'Oyunçu bloklandı':'Blok götürüldü')}catch(e){toast('Alınmadı: '+e.message)}}
+async function setBan(v){const id=getId();if(!id)return;try{const dur=Number($('banDur').value)||0;await db.collection('bans').doc(id).set({banned:v,reason:$('banReason').value.trim().slice(0,200),until:(v&&dur)?Date.now()+dur:0,by:admin.uid,ts:TS()});await log('ban',id,v?('ban '+($('banDur').selectedOptions[0].text)):'unban');toast(v?'Oyunçu bloklandı ('+$('banDur').selectedOptions[0].text+')':'Blok götürüldü')}catch(e){toast('Alınmadı: '+e.message)}}
 $('doBan').onclick=()=>setBan(true);
 $('doUnban').onclick=()=>setBan(false);
 
 /* Elan */
-$('doBc').onclick=async()=>{const t=$('bcTitle').value.trim(),b=$('bcBody').value.trim();if(!t||!b){toast('Başlıq və mətn yaz');return}try{await db.collection('broadcasts').add({title:t.slice(0,60),body:b.slice(0,500),by:ADMIN_NAME,ts:TS()});await log('elan','hamı',t.slice(0,60));$('bcTitle').value='';$('bcBody').value='';toast('Elan göndərildi')}catch(e){toast('Göndərilmədi: '+e.message)}};
+$('doBc').onclick=async()=>{const t=$('bcTitle').value.trim(),b=$('bcBody').value.trim();if(!t||!b){toast('Başlıq və mətn yaz');return}try{const gf=Math.floor(Number($('bcGift').value)||0);if(gf<0||gf>1000000){toast('Hədiyyə 0–1 000 000 aralığında olmalıdır');return}await db.collection('broadcasts').add({title:t.slice(0,60),body:b.slice(0,500),by:ADMIN_NAME,ts:TS(),gift:gf});await log('elan','hamı',t.slice(0,60)+(gf?' +'+gf+' jeton':''));$('bcTitle').value='';$('bcBody').value='';$('bcGift').value='';toast('Elan göndərildi')}catch(e){toast('Göndərilmədi: '+e.message)}};
 
 /* Jurnal */
 $('doLog').onclick=async()=>{try{const sn=await db.collection('adminLog').orderBy('ts','desc').limit(30).get();const box=$('logList');box.textContent='';if(sn.empty){box.textContent='Jurnal boşdur.';return}sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const row=document.createElement('div');row.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';row.textContent=t+' · '+(x.type||'')+' · '+(x.target||'')+' · '+(x.detail||'');box.appendChild(row)})}catch(e){toast(e.message)}};
 
 /* ID bağlantısını sıfırla (oyunçu başqa hesaba bağlı qalıbsa) */
 $('doReset').onclick=async()=>{const id=getId();if(!id)return;if(!confirm(id+' ID-sinin hesab bağlantısı silinsin? Oyunçu oyunu yenidən açanda ID bu cihazdakı hesaba bağlanacaq.'))return;try{await db.collection('playerOwners').doc(id).delete();await log('reset',id,'owner link');toast('Bağlantı sıfırlandı')}catch(e){toast('Alınmadı: '+e.message)}};
+
+/* Şikayətlər */
+function fmtT(t){try{return t&&t.toDate?t.toDate().toLocaleString('az'):''}catch(e){return ''}}
+$('doRep').onclick=async()=>{try{const sn=await db.collection('reports').orderBy('ts','desc').limit(30).get();const box=$('repList');box.textContent='';if(sn.empty){box.textContent='Şikayət yoxdur.';return}
+  sn.docs.forEach(d=>{const x=d.data();const row=document.createElement('div');row.style.cssText='padding:10px 0;border-top:1px solid var(--bd)';
+    const t=document.createElement('div');t.textContent=(x.fn||'?')+' ('+(x.from||'?')+') → '+(x.target||'?');t.style.fontWeight='700';
+    const r=document.createElement('div');r.textContent='Səbəb: '+(x.reason||'');
+    const m=document.createElement('div');m.className='muted';m.textContent=(x.msg?'Mesaj: '+x.msg+' · ':'')+fmtT(x.ts);
+    const b1=document.createElement('button');b1.className='btn alt';b1.textContent='Bu ID-ni banla';b1.onclick=()=>{$('pid').value=x.target||'';SECS.forEach(s=>$(s).classList.add('hidden'));document.querySelectorAll('.tile').forEach(z=>z.classList.remove('on'));$('sBan').classList.remove('hidden');document.querySelector('[data-sec=sBan]').classList.add('on');$('banReason').value='Şikayət: '+(x.reason||'').slice(0,100);window.scrollTo(0,0)};
+    const b2=document.createElement('button');b2.className='btn alt';b2.textContent='✓ Həll olundu (sil)';b2.onclick=async()=>{try{await d.ref.delete();row.remove();toast('Silindi')}catch(e){toast(e.message)}};
+    row.append(t,r,m,b1,b2);box.appendChild(row)})}catch(e){toast(e.message)}};
+
+/* Statistika */
+const GAME_NAMES={"mine": "Mina Oyunu", "xox": "X-O", "c4": "Dörd Ardıcıl", "rps": "Daş, Kağız, Qayçı", "dama": "Dama", "hang": "Asılqan", "code": "Rəqəm Kodu", "sifre": "Şifrə Duelu", "dom": "Domino", "kt": "Bir-birimizi tanıyırıq", "ot": "Ortaq cavab", "wordle": "Söz Tap"};
+$('doStat').onclick=async()=>{try{const box=$('statBox');box.textContent='Yüklənir...';
+  const now=Date.now();
+  const [all,day,live,gs]=await Promise.all([
+    db.collection('publicProfiles').limit(500).get(),
+    db.collection('publicProfiles').where('ts','>',firebase.firestore.Timestamp.fromMillis(now-864e5)).limit(500).get(),
+    db.collection('publicProfiles').where('ts','>',firebase.firestore.Timestamp.fromMillis(now-600000)).limit(500).get(),
+    db.collection('gameStats').get()]);
+  const games=gs.docs.map(d=>({id:d.id,n:(d.data().n||0)})).sort((a,b)=>b.n-a.n);
+  const lines=['Qeydiyyatlı oyunçu: '+all.size+(all.size>=500?'+':''),'Son 24 saatda aktiv: '+day.size+(day.size>=500?'+':''),'Son 10 dəqiqədə aktiv: '+live.size,'','Oynanan oyunlar (bitən oyun sayı):'].concat(games.length?games.map((g,i)=>(i+1)+'. '+(GAME_NAMES[g.id]||g.id)+': '+g.n):['Hələ məlumat yoxdur.']);
+  box.textContent='';lines.forEach(l=>{const d=document.createElement('div');d.textContent=l||'\u00a0';box.appendChild(d)})}catch(e){toast(e.message)}};
+
+/* Promo kodlar */
+$('pcGen').onclick=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<8;i++)c+=A[Math.floor(Math.random()*A.length)];$('pcCode').value=c};
+$('pcCode').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16));
+$('pcMake').onclick=async()=>{const code=$('pcCode').value.trim(),amt=Math.floor(Number($('pcAmt').value)||0),max=Math.floor(Number($('pcMax').value)||0),days=Math.floor(Number($('pcDays').value)||0);
+  if(!/^[A-Z0-9]{4,16}$/.test(code)){toast('Kod 4-16 hərf/rəqəm olmalıdır');return}
+  if(!(amt>=1&&amt<=1000000)){toast('Jeton miqdarı 1–1 000 000');return}
+  if(!(max>=1&&max<=100000)){toast('İstifadə limiti 1–100 000');return}
+  try{const ref=db.collection('promos').doc(code);const ex=await ref.get();if(ex.exists){toast('Bu kod artıq var');return}
+    await ref.set({amount:amt,max:max,used:0,exp:days>0?Date.now()+days*864e5:0,by:admin.uid,ts:TS()});await log('promo',code,'+'+amt+' x'+max);toast('Promo kod yaradıldı: '+code)}catch(e){toast('Alınmadı: '+e.message)}};
+$('pcList').onclick=async()=>{try{const sn=await db.collection('promos').limit(50).get();const box=$('pcBox');box.textContent='';if(sn.empty){box.textContent='Promo kod yoxdur.';return}
+  sn.docs.forEach(d=>{const x=d.data();const row=document.createElement('div');row.style.cssText='padding:10px 0;border-top:1px solid var(--bd)';
+    const t=document.createElement('div');t.style.fontWeight='700';t.textContent=d.id+' · +'+x.amount+' jeton';
+    const m=document.createElement('div');m.className='muted';m.textContent='İstifadə: '+(x.used||0)+'/'+x.max+' · '+(x.exp?('bitir: '+new Date(x.exp).toLocaleDateString('az')):'limitsiz müddət');
+    const b=document.createElement('button');b.className='btn alt';b.textContent='Sil';b.onclick=async()=>{if(!confirm(d.id+' silinsin?'))return;try{await d.ref.delete();row.remove();toast('Silindi')}catch(e){toast(e.message)}};
+    row.append(t,m,b);box.appendChild(row)})}catch(e){toast(e.message)}};
 </script>
 </body></html>
