@@ -48,7 +48,8 @@ button{font:inherit;cursor:pointer}
     <button class="tile" data-sec="sBan">🚫 Ban</button>
     <button class="tile" data-sec="sBc">📢 Elan göndər</button>
     <button class="tile" data-sec="sLog">📜 Jurnal</button>
-    <button class="tile" data-sec="sRep">📋 Şikayətlər</button>
+    <button class="tile" data-sec="sInbox">📥 Oyunçu müraciətləri</button>
+    <button class="tile" data-sec="sSup">💬 Dəstək söhbətləri</button>
     <button class="tile" data-sec="sStat">📊 Statistika</button>
     <button class="tile" data-sec="sPromo">🎟️ Promo kodlar</button>
   </div>
@@ -111,10 +112,24 @@ button{font:inherit;cursor:pointer}
     <div id="logList" class="muted" style="margin-top:10px"></div>
   </div>
 
-  <div id="sRep" class="sec hidden">
-    <h3>Şikayətlər</h3>
-    <button class="btn alt" id="doRep">Yenilə (son 30)</button>
-    <div id="repList" style="margin-top:10px"></div>
+  <div id="sInbox" class="sec hidden">
+    <h3>Oyunçulardan gələn müraciətlər</h3>
+    <div class="row"><button class="btn alt" data-inb="reports">Şikayətlər</button><button class="btn alt" data-inb="wishes">İstəklər</button><button class="btn alt" data-inb="escalations">Yönləndirilən</button></div>
+    <div id="inbBox" style="margin-top:10px"></div>
+  </div>
+
+  <div id="sSup" class="sec hidden">
+    <h3>Dəstək söhbətləri (BOM BOM Dəstək)</h3>
+    <button class="btn alt" id="supRef">Yenilə</button>
+    <div id="supList" style="margin-top:10px"></div>
+    <div id="supThread" class="hidden">
+      <div id="supWho" style="font-weight:700;margin:10px 0 6px"></div>
+      <div id="supMsgs" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>
+      <input id="supIn" maxlength="500" placeholder="Cavab yaz…">
+      <div class="row"><button class="btn" id="supSend">Göndər</button><button class="btn alt" id="supSolved">✓ Həll edildi</button></div>
+      <button class="btn red" id="supEsc">➡ ADMIN panelinə yönləndir</button>
+      <button class="btn alt" id="supBack">← Siyahı</button>
+    </div>
   </div>
 
   <div id="sStat" class="sec hidden">
@@ -156,7 +171,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sRep','sStat','sPromo'];
+const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -186,7 +201,11 @@ $('doCheck').onclick=async()=>{
     const box=$('profile');
     if(!o||!o.exists){box.textContent='Bu ID hələ oyunçu hesabına bağlanmayıb.';return}
     const bd=(b&&b.exists)?b.data():{},pd=(p&&p.exists)?p.data():{},banned=bn&&bn.exists&&bn.data().banned===true;
-    box.textContent='ID: '+id+' · Ad: '+(pd.n||'?')+' · Səviyyə: '+(pd.lv||'?')+' · Mavi tik: '+(bd.verified?'var':'yox')+' · Admin nişanı: '+(bd.admin?'var':'yox')+' · Ban: '+(banned?'BƏLİ':'yox');
+    box.textContent='ID: '+id+' · Ad: '+(pd.n||'?')+' · Səviyyə: '+(pd.lv||'?')+' · Mavi tik: '+(bd.verified?'var':'yox')+' · Admin nişanı: '+(bd.admin?'var':'yox')+' · Ban: '+(banned?('BƏLİ'+(bn.data().until?(bn.data().until>Date.now()?' (qalan ~'+Math.ceil((bn.data().until-Date.now())/60000)+' dəq)':' (müddət bitib)'):' (daimi)')):'yox');
+    const h=await db.collection('bans').doc(id).collection('history').orderBy('ts','desc').limit(20).get();
+    box.appendChild(el('div','BAN tarixçəsi:','font-weight:700;margin-top:10px'));
+    if(h.empty)box.appendChild(el('div','Qeyd yoxdur.'));
+    h.docs.forEach(d=>{const x=d.data();box.appendChild(el('div',fmtT(x.ts)+' · '+(x.banned?'🚫 Ban'+(x.until?' ('+new Date(x.until).toLocaleString('az')+' tarixinədək)':' (daimi)'):'✅ Ban götürüldü')+(x.reason?' · '+x.reason:''),'padding:6px 0;border-top:1px solid var(--bd)'))});
   }catch(e){toast(e.message)}
 };
 
@@ -194,6 +213,8 @@ $('doCheck').onclick=async()=>{
 async function setBadge(field,val,label){
   const id=getId();if(!id)return;
   try{
+    const own=await db.collection('playerOwners').doc(id).get();
+    if(!own.exists){toast('Bu ID ilə oyunçu tapılmadı. ID-ni yoxla.');return}
     await db.collection('playerBadges').doc(id).set({[field]:val,by:admin.uid,ts:TS()},{merge:true});
     await log('badge',id,field+'='+val);
     toast(label+(val?' verildi':' götürüldü'));
@@ -232,7 +253,7 @@ $('doAdd').onclick=()=>grant(1,'addN','addNote');
 $('doDel').onclick=()=>grant(-1,'delN','delNote');
 
 /* Ban */
-async function setBan(v){const id=getId();if(!id)return;try{const dur=Number($('banDur').value)||0;await db.collection('bans').doc(id).set({banned:v,reason:$('banReason').value.trim().slice(0,200),until:(v&&dur)?Date.now()+dur:0,by:admin.uid,ts:TS()});await log('ban',id,v?('ban '+($('banDur').selectedOptions[0].text)):'unban');toast(v?'Oyunçu bloklandı ('+$('banDur').selectedOptions[0].text+')':'Blok götürüldü')}catch(e){toast('Alınmadı: '+e.message)}}
+async function setBan(v){const id=getId();if(!id)return;try{const dur=Number($('banDur').value)||0;const until=(v&&dur)?Date.now()+dur:0;await db.collection('bans').doc(id).set({banned:v,reason:$('banReason').value.trim().slice(0,200),until:until,by:admin.uid,ts:TS()});try{await db.collection('bans').doc(id).collection('history').add({banned:v,reason:$('banReason').value.trim().slice(0,200),until:until,by:admin.uid,ts:TS()})}catch(e){}await log('ban',id,v?('ban '+($('banDur').selectedOptions[0].text)):'unban');toast(v?'Oyunçu bloklandı ('+$('banDur').selectedOptions[0].text+')':'Blok götürüldü')}catch(e){toast('Alınmadı: '+e.message)}}
 $('doBan').onclick=()=>setBan(true);
 $('doUnban').onclick=()=>setBan(false);
 
@@ -245,19 +266,76 @@ $('doLog').onclick=async()=>{try{const sn=await db.collection('adminLog').orderB
 /* ID bağlantısını sıfırla (oyunçu başqa hesaba bağlı qalıbsa) */
 $('doReset').onclick=async()=>{const id=getId();if(!id)return;if(!confirm(id+' ID-sinin hesab bağlantısı silinsin? Oyunçu oyunu yenidən açanda ID bu cihazdakı hesaba bağlanacaq.'))return;try{await db.collection('playerOwners').doc(id).delete();await log('reset',id,'owner link');toast('Bağlantı sıfırlandı')}catch(e){toast('Alınmadı: '+e.message)}};
 
-/* Şikayətlər */
+/* Müraciətlər (Şikayətlər / İstəklər / Yönləndirilən) */
 function fmtT(t){try{return t&&t.toDate?t.toDate().toLocaleString('az'):''}catch(e){return ''}}
-$('doRep').onclick=async()=>{try{const sn=await db.collection('reports').orderBy('ts','desc').limit(30).get();const box=$('repList');box.textContent='';if(sn.empty){box.textContent='Şikayət yoxdur.';return}
-  sn.docs.forEach(d=>{const x=d.data();const row=document.createElement('div');row.style.cssText='padding:10px 0;border-top:1px solid var(--bd)';
-    const t=document.createElement('div');t.textContent=(x.fn||'?')+' ('+(x.from||'?')+') → '+(x.target||'?');t.style.fontWeight='700';
-    const r=document.createElement('div');r.textContent='Səbəb: '+(x.reason||'');
-    const m=document.createElement('div');m.className='muted';m.textContent=(x.msg?'Mesaj: '+x.msg+' · ':'')+fmtT(x.ts);
-    const b1=document.createElement('button');b1.className='btn alt';b1.textContent='Bu ID-ni banla';b1.onclick=()=>{$('pid').value=x.target||'';SECS.forEach(s=>$(s).classList.add('hidden'));document.querySelectorAll('.tile').forEach(z=>z.classList.remove('on'));$('sBan').classList.remove('hidden');document.querySelector('[data-sec=sBan]').classList.add('on');$('banReason').value='Şikayət: '+(x.reason||'').slice(0,100);window.scrollTo(0,0)};
-    const b2=document.createElement('button');b2.className='btn alt';b2.textContent='✓ Həll olundu (sil)';b2.onclick=async()=>{try{await d.ref.delete();row.remove();toast('Silindi')}catch(e){toast(e.message)}};
-    row.append(t,r,m,b1,b2);box.appendChild(row)})}catch(e){toast(e.message)}};
+function safeImg(s){return typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<400000}
+function el(tag,txt,css){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(css)e.style.cssText=css;return e}
+function imgEl(s){if(!safeImg(s))return null;const i=document.createElement('img');i.src=s;i.style.cssText='max-width:100%;max-height:220px;border-radius:10px;margin:6px 0;display:block';return i}
+async function dmTo(id,title,body){await db.collection('inbox').doc(id).collection('items').add({kind:'dm',title,body:body.slice(0,500),by:ADMIN_NAME,read:false,ts:TS()})}
+const INB_T={reports:'Şikayət yoxdur.',wishes:'İstək yoxdur.',escalations:'Yönləndirilən məsələ yoxdur.'};
+async function loadInbox(col){
+  const box=$('inbBox');box.textContent='Yüklənir...';
+  try{
+    const sn=await db.collection(col).orderBy('ts','desc').limit(30).get();box.textContent='';
+    if(sn.empty){box.textContent=INB_T[col];return}
+    sn.docs.forEach(d=>{
+      const x=d.data(),row=el('div',null,'padding:10px 0;border-top:1px solid var(--bd)');
+      let title='';
+      if(col==='reports')title=(x.fn||'?')+' ('+(x.from||'?')+') → '+(x.tn?x.tn+' ':'')+'('+(x.target||'?')+')';
+      else title=(x.fn||'?')+' ('+(x.from||'?')+')';
+      row.append(el('div',title,'font-weight:700'));
+      if(col==='reports'){row.append(el('div','Səbəb: '+(x.reason||'')));if(x.detail||x.msg)row.append(el('div',(x.detail||x.msg)));}
+      else if(col==='wishes')row.append(el('div',x.text||''));
+      else{row.append(el('div','Səbəb: '+(x.reason||'')));row.append(el('div','Qeydlər: '+(x.notes||'')));(x.msgs||[]).forEach(m=>{row.append(el('div',(m.from==='u'?'👤 ':'🛟 ')+(m.t||(m.img?'📷':'')),'font-size:13px;color:var(--mu)'))});}
+      const im=imgEl(x.img);if(im)row.append(im);
+      (x.imgs||[]).forEach(s=>{const i2=imgEl(s);if(i2)row.append(i2)});
+      row.append(el('div',fmtT(x.ts)+' · Status: '+(x.status||'Yeni'),'color:var(--mu);font-size:13px'));
+      if(x.note)row.append(el('div','📝 '+x.note,'font-size:13px'));
+      const r=el('div',null,'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap');
+      ['Yeni','Baxılır','Həll edildi'].forEach(s=>{const b=el('button',s);b.className='btn alt';b.style.cssText='flex:1;padding:8px;margin:0';b.onclick=async()=>{try{await d.ref.update({status:s});await log('status',x.from||d.id,col+' → '+s);toast('Status: '+s);loadInbox(col)}catch(e){toast(e.message)}};r.append(b)});
+      row.append(r);
+      const r2=el('div',null,'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap');
+      const bn=el('button','📝 Qeyd');bn.className='btn alt';bn.style.cssText='flex:1;padding:8px;margin:0';bn.onclick=async()=>{const n=prompt('Admin qeydi:',x.note||'');if(n===null)return;try{await d.ref.update({note:n.slice(0,300)});loadInbox(col)}catch(e){toast(e.message)}};
+      const bc=el('button','💬 Cavab yaz');bc.className='btn alt';bc.style.cssText='flex:1;padding:8px;margin:0';bc.onclick=async()=>{const n=prompt('Oyunçuya cavab:');if(!n||!x.from)return;try{await dmTo(x.from,'💬 BOM BOM Dəstək',n);await d.ref.update({status:'Baxılır'});toast('Cavab göndərildi');loadInbox(col)}catch(e){toast(e.message)}};
+      r2.append(bn,bc);
+      if(col==='reports'&&x.target){const b1=el('button','🚫 Banla');b1.className='btn alt';b1.style.cssText='flex:1;padding:8px;margin:0';b1.onclick=()=>{$('pid').value=x.target;SECS.forEach(s=>$(s).classList.add('hidden'));document.querySelectorAll('.tile').forEach(z=>z.classList.remove('on'));$('sBan').classList.remove('hidden');document.querySelector('[data-sec=sBan]').classList.add('on');$('banReason').value='Şikayət: '+(x.reason||'').slice(0,100);window.scrollTo(0,0)};r2.append(b1)}
+      const b2=el('button','🗑 Sil');b2.className='btn red';b2.style.cssText='flex:1;padding:8px;margin:0';b2.onclick=async()=>{if(!confirm('Silinsin?'))return;try{await d.ref.delete();row.remove();toast('Silindi')}catch(e){toast(e.message)}};r2.append(b2);
+      row.append(r2);box.appendChild(row)});
+  }catch(e){box.textContent='';toast(e.message)}
+}
+document.querySelectorAll('[data-inb]').forEach(b=>b.onclick=()=>loadInbox(b.dataset.inb));
+
+/* Dəstək söhbətləri */
+let supId='',supUnsub=null,supMsgsCache=[];
+async function loadSup(){
+  const box=$('supList');box.textContent='Yüklənir...';
+  try{const sn=await db.collection('support').orderBy('ts','desc').limit(30).get();box.textContent='';
+    if(sn.empty){box.textContent='Söhbət yoxdur.';return}
+    sn.docs.forEach(d=>{const x=d.data(),b=el('button',null);b.className='btn alt';b.style.cssText='text-align:left;margin:4px 0';b.textContent=(x.status==='Yeni'?'🔴 ':x.status==='Həll edildi'?'✅ ':x.status==='Yönləndirildi'?'➡️ ':'🟡 ')+(x.name||'?')+' ('+d.id+') · '+(x.last||'')+' · '+fmtT(x.ts);b.onclick=()=>openSup(d.id,x.name);box.append(b)});
+  }catch(e){box.textContent='';toast(e.message)}
+}
+function openSup(id,name){
+  supId=id;if(supUnsub)supUnsub();
+  $('supList').classList.add('hidden');$('supThread').classList.remove('hidden');$('supWho').textContent=(name||'?')+' · '+id;
+  supUnsub=db.collection('support').doc(id).collection('msgs').orderBy('ts','asc').limitToLast(100).onSnapshot(sn=>{
+    supMsgsCache=sn.docs.map(d=>d.data());const box=$('supMsgs');box.textContent='';
+    supMsgsCache.forEach(m=>{const e=el('div',null,'padding:8px 10px;border-radius:12px;max-width:85%;background:'+(m.from==='u'?'#12294a':'#1b3a2c')+';align-self:'+(m.from==='u'?'flex-start':'flex-end'));if(m.t)e.append(el('div',m.t));const im=imgEl(m.img);if(im)e.append(im);e.append(el('small',fmtT(m.ts)));box.append(e)});
+    box.scrollTop=box.scrollHeight;
+  },e=>toast(e.message));
+}
+$('supRef').onclick=()=>{if(supUnsub){supUnsub();supUnsub=null}$('supThread').classList.add('hidden');$('supList').classList.remove('hidden');loadSup()};
+$('supBack').onclick=$('supRef').onclick;
+$('supSend').onclick=async()=>{const t=$('supIn').value.trim();if(!t||!supId)return;try{await db.collection('support').doc(supId).collection('msgs').add({from:'s',t:t.slice(0,500),img:'',by:ADMIN_NAME,ts:TS()});await db.collection('support').doc(supId).set({status:'Baxılır',last:t.slice(0,80),ts:TS()},{merge:true});$('supIn').value=''}catch(e){toast('Göndərilmədi: '+e.message)}};
+$('supSolved').onclick=async()=>{if(!supId)return;try{await db.collection('support').doc(supId).set({status:'Həll edildi',ts:TS()},{merge:true});await log('support',supId,'həll edildi');toast('Həll edildi kimi işarələndi')}catch(e){toast(e.message)}};
+$('supEsc').onclick=async()=>{if(!supId)return;const reason=prompt('ADMIN panelinə yönləndirmə səbəbi:');if(!reason)return;const notes=prompt('ADMIN üçün vacib qeydlər:')||'';
+  if(!confirm('Vacib məlumatlar ADMIN müraciətlərinə göndərilsin?'))return;
+  try{const last=supMsgsCache.slice(-20);const imgs=[];last.forEach(m=>{if(safeImg(m.img)&&imgs.length<3)imgs.push(m.img)});
+    const nm=($('supWho').textContent.split(' · ')[0]||'');
+    await db.collection('escalations').add({from:supId,fn:nm,reason:reason.slice(0,200),notes:notes.slice(0,500),msgs:last.map(m=>({from:m.from,t:String(m.t||'').slice(0,300),img:m.img?1:0})),imgs,status:'Yeni',by:admin.uid,ts:TS()});
+    await db.collection('support').doc(supId).set({status:'Yönləndirildi',ts:TS()},{merge:true});await log('support',supId,'ADMIN-ə yönləndirildi: '+reason.slice(0,80));toast('Yönləndirildi')}catch(e){toast('Alınmadı: '+e.message)}};
 
 /* Statistika */
-const GAME_NAMES={"mine": "Mina Oyunu", "xox": "X-O", "c4": "Dörd Ardıcıl", "rps": "Daş, Kağız, Qayçı", "dama": "Dama", "hang": "Asılqan", "code": "Rəqəm Kodu", "sifre": "Şifrə Duelu", "dom": "Domino", "kt": "Bir-birimizi tanıyırıq", "ot": "Ortaq cavab", "wordle": "Söz Tap"};
+const GAME_NAMES={"mine": "Mina Oyunu", "xox": "X-O", "c4": "Dörd Ardıcıl", "rps": "Daş, Kağız, Qayçı", "dama": "Dama", "hang": "Asılqan", "code": "Rəqəm Kodu / Şifrə Duelu", "sifre": "Şifrə Duelu (köhnə)", "dom": "Domino", "territory": "Ərazi müharibəsi", "kartduel": "Kart Dueli", "kt": "Bir-birimizi tanıyırıq (silinib)", "ot": "Ortaq cavab (silinib)", "speedtap": "Sürət yarışı (silinib)", "bomlogic": "Bomba ustası (silinib)", "wordle": "Söz Tap"};
 $('doStat').onclick=async()=>{try{const box=$('statBox');box.textContent='Yüklənir...';
   const now=Date.now();
   const [all,day,live,gs]=await Promise.all([
