@@ -662,7 +662,8 @@ body.kbd{align-items:flex-start}
 @media(max-height:760px){.dmb{min-height:130px}.dmt{min-height:96px;max-height:34vh}.dmh{gap:3px}}
 
 
-.player-admin-tag{display:inline-block;vertical-align:middle;margin-left:5px;padding:2px 5px;border-radius:5px;background:#7c3aed;color:#fff;font-size:9px;font-weight:900;letter-spacing:.4px;line-height:1.4}.player-verified-tick{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;margin-left:4px;width:15px;height:15px;border-radius:50%;background:#1685f8;color:#fff;font-size:11px;font-weight:900;line-height:1}
+.player-admin-tag{display:inline-block;vertical-align:middle;margin-left:5px;padding:2px 5px;border-radius:5px;background:#7c3aed;color:#fff;font-size:9px;font-weight:900;letter-spacing:.4px;line-height:1.4}.player-verified-tick,.player-admin-tag{-webkit-text-fill-color:#fff!important;text-shadow:none!important}
+.player-verified-tick{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;margin-left:4px;width:15px;height:15px;border-radius:50%;background:#1685f8;color:#fff;font-size:11px;font-weight:900;line-height:1}
 
 /* BOM BOM unified responsive neon interface */
 .bag-view .gg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.bag-view .gg .gi{min-height:112px;border-radius:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:10px 6px;background:linear-gradient(145deg,color-mix(in srgb,var(--pr) 14%,transparent),color-mix(in srgb,var(--pr) 8%,transparent));border:1px solid var(--bd2)}.bag-view .gg .gi:nth-child(4n+1){grid-row:span 1;min-height:128px}.bag-view .gg .gi:nth-child(4n+2){background:linear-gradient(145deg,color-mix(in srgb,var(--pr) 16%,transparent),transparent);border-color:var(--bd2)}.bag-view .gg .gi>span{font-size:28px}.bag-view .cg{gap:10px}.bag-view .cg>*{border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
@@ -2415,7 +2416,7 @@ function accClick(k){
   }
 }
 function navHtml(){
-  var on=['home','games','shop','bag','account','connections','backup','road','buy','friends'].indexOf(C.view)>-1,nb=document.getElementById('nav'),cv=C.view==='buy'?'shop':C.view==='road'?'bag':C.view;
+  var on=['home','games','shop','bag','account','road','buy','friends'].indexOf(C.view)>-1,nb=document.getElementById('nav'),cv=C.view==='buy'?'shop':C.view==='road'?'bag':C.view;
   document.body.classList.toggle('hasnav',on);
   var it=function(v,i,t){return'<button type="button" data-nav="'+v+'" aria-label="'+t+'" class="'+(cv===v?'on':'')+'" style="position:relative"><span>'+i+'</span>'+t+(false?'<i class="nb">'+frUnread()+'</i>':'')+'</button>';};
   if(nb)nb.innerHTML=on?'<nav class="bnav">'+it('home','🏠','Ana')+it('shop','🛍️','Mağaza')+'<button type="button" class="mid'+(C.view==='games'||C.view==='pick-game'||C.view==='game-modes'?' on':'')+'" data-nav="games" aria-label="Oyunlar"><span>🎮</span><small>Oyunlar</small></button>'+it('bag','🎒','Çanta')+it('account','👤','Hesab')+'</nav>':'';
