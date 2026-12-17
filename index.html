@@ -1868,7 +1868,7 @@ function fprofView(){var f=frFind(C.fpid);if(!f){C.view='friends';return friends
   '<div class="np-top"><span class="av xl fr-'+fkOk(f.fr,f.id)+'">'+(f.ph?avHtml(f.av,f.ph):esc(f.av||'👤'))+'</span>'+bomBadgeParts(f.id).adm+'</div>'+
   '<div class="np-name">'+esc(f.n)+bomBadgeParts(f.id).tickA+'</div>'+bomLikeLine(f.id)+
   '<div class="np-p">'+(on?'<div>🟢 Onlayn</div>':(bomSeenLine(f.id)||'<div>⚪ Oflayn</div>'))+'</div>'+
-  '<div class="np-p">'+(gdSym(f.gd)?'<div>'+gdSym(f.gd)+' '+(f.gd==='m'?'Kişi':'Qadın')+'</div>':'')+'<div>🆔 '+esc(f.id)+'</div><div>⭐ Lv.'+lv+'</div></div>'+
+  '<div class="np-p">'+(gdSym(f.gd)?'<div>'+gdSym(f.gd)+' '+(f.gd==='m'?'Kişi':'Qadın')+'</div>':'')+bdAgeOf(f.id)+'<div>🆔 '+esc(f.id)+'</div><div>⭐ Lv.'+lv+'</div></div>'+
   (f.bio?'<div class="profile-bio">“'+esc(f.bio)+'”</div>':'')+(Array.isArray(f.showcase)&&f.showcase.length?'<div class="achievement-grid">'+f.showcase.slice(0,3).map(function(a){return '<div class="achievement unlocked"><span>'+esc(a.e||'🏆')+'</span><b>'+esc(a.t||'Nailiyyət')+'</b></div>';}).join('')+'</div>':'')+
   '<div class="np-act">'+act('data-fr="chat:'+f.id+'"','💬','Söhbət')+act('data-fr="gpick:'+f.id+'"','🎁','Hədiyyə')+act('data-fr="pinv:'+f.id+'"','🎮','Oyun dəvəti')+act('data-bom-report="'+f.id+'"','🏳️','Şikayət et')+act('data-bom-block="'+f.id+'"','🚫','Bloka at')+'</div></div>';}
 function npBar(t,back,id){return'<div class="np-bar"><button type="button" '+back+' aria-label="Geri">←</button><b>'+t+'</b><button type="button" aria-label="ID-ni kopyala" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+esc(id)+'\');this.textContent=\'✓\'">⋯</button></div>';}
@@ -4497,6 +4497,81 @@ function bomGoBack(){
   bomMenuReturn(false);
   render();
 }
+/* Ad günü: bir dəfə seçilir, ildə bir dəfə təbrik + 5000 jeton */
+var BD={id:'',doc:null,busy:0,tried:''},BDM='yanvar,fevral,mart,aprel,may,iyun,iyul,avqust,sentyabr,oktyabr,noyabr,dekabr'.split(',');
+function bdNow(){var t=new Date(Date.now()+4*3600000);return{d:t.getUTCDate(),m:t.getUTCMonth()+1,y:t.getUTCFullYear()};}
+function bdReady(){return typeof fbDb!=='undefined'&&fbDb&&fbUser&&playerOwnerReady&&ECO.id;}
+function bdTick(){
+  if(!bdReady())return;var id=String(ECO.id);
+  if(BD.id!==id){if(BD.busy)return;BD.busy=1;fbDb.collection('birthdays').doc(id).get().then(function(s){BD.id=id;BD.doc=s.exists?s.data():null;BD.busy=0;bdCard(true);bdTick();}).catch(function(e){BD.busy=0;console.warn('Birthday:',e&&e.code||e);});return;}
+  var n=bdNow(),x=BD.doc,k=id+'_'+n.y;if(!x||x.d!==n.d||x.m!==n.m||BD.tried===k)return;BD.tried=k;
+  var name=String(profile.name||'Oyunçu').slice(0,14),text='👑 Hörmətli '+name+'!\n'+n.d+' '+BDM[n.m-1]+' sizin xüsusi gününüzdür. Qadient ailəsi sizi ürəkdən təbrik edir, arzularınızın gerçək olmasını diləyir.\n🎉 Ad gününüz mübarək!';
+  /* qeyd yalnız bir dəfə yaradılır, ona görə hədiyyə təkrarlanmır */
+  fbDb.collection('birthdayLog').doc(k).set({id:id,name:name,year:n.y,gift:5000,text:text,ts:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
+    ECO.tokens=(+ECO.tokens||0)+5000;saveEco();inboxAdd('🎂 Ad gününüz mübarək!',text+'\n🎁 +5000 jeton','mail','Qadient');bdShow(text);render();
+  }).catch(function(e){console.warn('Birthday gift:',e&&e.code||e);});
+}
+function bdShow(text){
+  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000d;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden';
+  var h='';for(var i=0;i<24;i++)h+='<span style="position:absolute;top:-30px;left:'+(i*4.2)+'%;font-size:20px;animation:bdFall '+(2.5+i%5*.5)+'s linear '+(i%7*.3)+'s infinite">'+['🎉','🎊','✨','🎈'][i%4]+'</span>';
+  o.innerHTML='<style>@keyframes bdFall{to{transform:translateY(110vh) rotate(360deg)}}</style>'+h+'<div style="position:relative;max-width:340px;width:100%;background:#111;color:#fff;border:2px solid #f7b928;border-radius:22px;padding:22px;text-align:center"><div style="font-size:64px">🎂</div><p style="white-space:pre-line;line-height:1.5">'+esc(text)+'</p><b style="display:block;margin:10px 0;color:#f7b928">🎁 +5000 jeton</b><button type="button" class="btn">Təşəkkür edirəm</button></div>';
+  o.querySelector('button').onclick=function(){o.remove();};document.body.appendChild(o);
+}
+var BD_WHY='Doğum tarixi ad gününüzdə sizi təbrik edib hədiyyə göndərmək və oyunçuların yaşını bilmək üçün istənilir.';
+function bdForm(box,done,fail){
+  box.innerHTML='<b style="display:block">🎂 Doğum tarixiniz <button type="button" class="bd-i" aria-label="Məlumat" style="background:none;border:0;color:inherit;font-size:18px;padding:4px 8px">ⓘ</button></b><p class="bd-why" hidden style="font-size:12px;opacity:.75;margin:6px 0">'+BD_WHY+'</p><input type="text" inputmode="numeric" maxlength="10" placeholder="GG.AA.İİİİ (məs. 12.04.2000)" aria-label="Doğum tarixi" autocomplete="off" style="width:100%;margin:6px 0;padding:12px;border-radius:14px;text-align:center;font-size:18px;letter-spacing:2px;background:var(--bg);color:var(--text);border:1px solid var(--bd)"><label class="bd-show" style="display:none;gap:8px;justify-content:center;align-items:center;margin:6px 0"><input type="checkbox" style="width:20px;height:20px"> Yaşım profildə görünsün</label><button type="button" class="btn">Saxla</button>';
+  var i=box.querySelector('input'),b=box.querySelector('button.btn'),why=box.querySelector('.bd-why'),lab=box.querySelector('.bd-show');
+  box.querySelector('.bd-i').onclick=function(){why.hidden=!why.hidden;};
+  i.oninput=function(){var n=i.value.replace(/\D/g,'').slice(0,8);BD.draft=n;i.value=n.slice(0,2)+(n.length>2?'.'+n.slice(2,4):'')+(n.length>4?'.'+n.slice(4):'');var t=bdNow(),d=+n.slice(0,2),m=+n.slice(2,4),y=+n.slice(4);lab.style.display=(n.length===8&&y>1919&&t.y-y-((t.m<m||(t.m===m&&t.d<d))?1:0)>=18)?'flex':'none';};
+  if(BD.draft){i.value=BD.draft;i.oninput();}
+  b.onclick=function(){
+    var m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(i.value),v=m?[+m[3],+m[2],+m[1]]:[],t=m?new Date(v[0],v[1]-1,v[2]):null;
+    if(!m||v[0]<1920||t.getMonth()!==v[1]-1||t.getDate()!==v[2]||t>new Date()){toast('Tarixi belə yazın: 12.04.2000');return;}
+    if(!bdReady()){toast('Hesab hələ serverə qoşulmayıb, bir az sonra yoxlayın');if(fail)fail();return;}
+    if(b.dataset.k!==i.value){b.dataset.k=i.value;b.textContent=v[2]+' '+BDM[v[1]-1]+' '+v[0]+' — Təsdiq et';return;}
+    var doc={id:String(ECO.id),name:String(profile.name||'Oyunçu').slice(0,14),y:v[0],d:v[2],m:v[1],ts:firebase.firestore.FieldValue.serverTimestamp()};
+    try{localStorage.setItem('bb-age',lab.style.display!=='none'&&lab.querySelector('input').checked?'1':'0');}catch(e){}
+    b.disabled=true;fbDb.collection('birthdays').doc(doc.id).set(doc).then(function(){BD.id=doc.id;BD.doc=doc;done();bdCard(true);bdTick();BPUB.h='';bomPubProfile();}).catch(function(e){b.disabled=false;toast('Saxlanmadı: '+(e&&e.code||'xəta'));if(fail)fail();});
+  };
+}
+function bdAge(){var x=BD.doc;if(!x||!x.y||BD.id!==String(ECO.id))return 0;var n=bdNow();return n.y-x.y-((n.m<x.m||(n.m===x.m&&n.d<x.d))?1:0);}
+/* yaş yalnız 18+ olanda və oyunçu özü açanda başqalarına görünür */
+function bdPublicAge(){var a=bdAge(),on=false;try{on=localStorage.getItem('bb-age')==='1';}catch(e){}return on&&a>=18?a:0;}
+function bdAgeOf(id){bomCloudSeen(id);var c=(typeof BSN!=='undefined'&&BSN.c&&BSN.c[id])||{};return c.ag>=18?'<div>🎂 '+c.ag+' yaş</div>':'';}
+function bdHeroAge(hero){
+  var a=bdPublicAge();if(!a||hero.querySelector('.bd-age'))return;
+  var w=document.createTreeWalker(hero,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(n.nodeValue.indexOf('Lv.')>-1){var sp=document.createElement('span');sp.className='bd-age';sp.title='Gizlətmək üçün toxunun';sp.textContent=' • '+a+' yaş';n.parentNode.appendChild(sp);return;}}
+}
+/* profildə yalnız yaş görünür; bölmə ✏️ qələm pəncərəsindədir */
+function bdAgeSet(on){try{localStorage.setItem('bb-age',on?'1':'0');}catch(e){}var x=document.querySelector('.bd-age');if(x&&!on)x.remove();BPUB.h='';bomPubProfile();}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.bd-age')){bdAgeSet(false);toast('Yaş gizlədildi. ✏️ ilə geri qaytara bilərsiniz');}});
+function bdCard(force){
+  var hero=document.querySelector('.pf-hero');if(hero&&BD.doc&&BD.id===String(ECO.id))bdHeroAge(hero);
+  var bio=document.getElementById('prof-bio'),old=document.getElementById('bd-card');
+  if(old&&force){old.remove();old=null;}
+  if(!bio||old)return;
+  var c=document.createElement('div');c.id='bd-card';c.className='field';c.style.textAlign='center';
+  if(BD.doc&&BD.id===String(ECO.id)){var age=bdAge();
+    if(age<18)c.textContent='🎂 Doğum tarixi qeyd edilib';
+    else{c.innerHTML='<label style="display:flex;gap:8px;justify-content:center;align-items:center"><input type="checkbox" style="width:20px;height:20px"> Yaşım ('+age+') profildə görünsün</label>';
+      var ch=c.querySelector('input');ch.checked=!!bdPublicAge();ch.onchange=function(){bdAgeSet(ch.checked);};}}
+  else bdForm(c,function(){});
+  var f=bio.closest('.field')||bio;f.parentNode.insertBefore(c,f.nextSibling);
+}
+/* 7 gün keçib tarix yazılmayıbsa, bağlanmayan pəncərə */
+function bdGate(){
+  var k='bb-bd-first',first=0;try{first=+localStorage.getItem(k)||0;if(!first){first=Date.now();localStorage.setItem(k,String(first));}}catch(e){return;}
+  /* yalnız serverdən "tarix yoxdur" cavabı gələndə göstərilir ki, bağlantı xətası oyunu kilidləməsin */
+  if(document.getElementById('bd-gate')||!bdReady()||BD.id!==String(ECO.id)||BD.doc||Date.now()-first<7*86400000||(C.view!=='home'&&C.view!=='account'))return;
+  var o=document.createElement('div');o.id='bd-gate';o.style.cssText='position:fixed;inset:0;z-index:99998;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+  var box=document.createElement('div');box.style.cssText='max-width:340px;width:100%;background:var(--card);color:var(--text);border:1px solid var(--bd);border-radius:22px;padding:20px;text-align:center';
+  o.appendChild(box);document.body.appendChild(o);
+  bdForm(box,function(){o.remove();},function(){if(box.querySelector('.later'))return;var l=document.createElement('button');l.type='button';l.className='btn ghost later';l.textContent='Sonra';l.onclick=function(){o.remove();};box.appendChild(l);});
+}
+setInterval(bdGate,4000);
+new MutationObserver(function(){bdCard();}).observe(document.documentElement,{childList:true,subtree:true});
+setInterval(bdTick,5000);
+
 function render(){   if(WDW.active&&C.view!=='wordle')wdStopOnline();if(C.view==='pick-game'||C.view==='game-modes')C.view='games';
   if(C._lastView!==undefined&&C._lastView!==C.view){
     if(!C._navBack)BOM_NAV_STACK.push(C._lastView);
@@ -5598,9 +5673,9 @@ document.addEventListener('click',function(e){var s=e.target.closest&&e.target.c
 var BPUB={h:'',busy:false};
 function bomPubProfile(){
   if(!fbDb||!fbUser||!playerOwnerReady||!ECO.id||BPUB.busy)return;
-  var b=frMe(),d={uid:fbUser.uid,n:String(b.n||'').slice(0,14),av:String(b.av||''),fr:String(b.fr||''),lv:b.lv||1,bio:String(b.bio||'').slice(0,200),gd:b.gd||'',ns:nk(ECO.eq.n)||'',nr:settings.noReq?1:0,ho:settings.hideOn?1:0,pop:Math.trunc(bomPop(bomLikeState(String(ECO.id))))||0,pp:popData().pts,wn:bomWins()},h=JSON.stringify(d);
+  var b=frMe(),d={uid:fbUser.uid,n:String(b.n||'').slice(0,14),av:String(b.av||''),fr:String(b.fr||''),lv:b.lv||1,bio:String(b.bio||'').slice(0,200),gd:b.gd||'',ns:nk(ECO.eq.n)||'',nr:settings.noReq?1:0,ho:settings.hideOn?1:0,pop:Math.trunc(bomPop(bomLikeState(String(ECO.id))))||0,pp:popData().pts,wn:bomWins()},ag=bdPublicAge();if(ag)d.ag=ag;var h=JSON.stringify(d);
   if(h===BPUB.h)return;BPUB.busy=true;d.ts=firebase.firestore.FieldValue.serverTimestamp();
-  fbDb.collection('publicProfiles').doc(String(ECO.id)).set(d).then(function(){BPUB.h=h;}).catch(function(e){console.warn('Public profile:',e&&e.code||e);}).then(function(){BPUB.busy=false;});
+  fbDb.collection('publicProfiles').doc(String(ECO.id)).set(d).then(function(){BPUB.h=h;}).catch(function(e){if(d.ag){delete d.ag;toast('Yaş göstərilmədi: Rules yenilənməyib');return fbDb.collection('publicProfiles').doc(String(ECO.id)).set(d);}console.warn('Public profile:',e&&e.code||e);}).then(function(){BPUB.busy=false;});
 }
 setInterval(bomPubProfile,20000);setTimeout(bomPubProfile,4000);
 function bomSearchPlayer(id){
@@ -5621,7 +5696,7 @@ function sprofView(){
   if(d.miss)return top+'<div class="eco" style="text-align:center;align-items:center"><div style="font-size:40px">🔎</div><b>Oyunçu tapılmadı</b><small>ID: '+esc(d.id)+'<br>ID-ni yoxla. Oyunçu oyunun yeni versiyasını hələ açmamış ola bilər.</small></div><button class="btn ghost" type="button" data-bom-sp="force">➕ Yenə də dostluq istəyi göndər</button>';
   bomRecordView(d.id);var sent=frSentHas(d.id),isF=!!frFind(d.id);
   var btn=isF?'<button class="btn" type="button" data-fr="prof:'+d.id+'">👤 Profilə bax</button>':sent?'<button class="btn ghost" type="button" disabled>⏳ İstək göndərilib</button>':d.nr?'<button class="btn ghost" type="button" disabled>Bu oyunçu istək qəbul etmir</button>':'<button class="btn" type="button" data-bom-sp="req">➕ Dostluq at</button>';
-  return'<div class="np">'+npBar('Oyunçu profili','data-bom-sp="back"',d.id)+'<div class="np-top"><span class="av xl fr-'+fkOk(d.fr,d.id)+'">'+esc(d.av||'👤')+'</span>'+bomBadgeParts(d.id).adm+'</div><div class="np-name"><b class="ns-'+nk(d.ns)+'">'+esc(d.n)+'</b>'+bomBadgeParts(d.id).tickA+'</div>'+bomLikeLine(d.id)+'<div class="np-p">'+(bomSeenLineD(d)||'<div>⚪ Oflayn</div>')+'</div><div class="np-p">'+(gdSym(d.gd)?'<div>'+gdSym(d.gd)+' '+(d.gd==='m'?'Kişi':'Qadın')+'</div>':'')+'<div>🆔 '+esc(d.id)+'</div><div>⭐ Lv.'+d.lv+'</div></div>'+(d.bio?'<div class="profile-bio">“'+esc(d.bio)+'”</div>':'')+'<div class="fig" style="margin:10px 0">'+btn+'</div></div>';
+  return'<div class="np">'+npBar('Oyunçu profili','data-bom-sp="back"',d.id)+'<div class="np-top"><span class="av xl fr-'+fkOk(d.fr,d.id)+'">'+esc(d.av||'👤')+'</span>'+bomBadgeParts(d.id).adm+'</div><div class="np-name"><b class="ns-'+nk(d.ns)+'">'+esc(d.n)+'</b>'+bomBadgeParts(d.id).tickA+'</div>'+bomLikeLine(d.id)+'<div class="np-p">'+(bomSeenLineD(d)||'<div>⚪ Oflayn</div>')+'</div><div class="np-p">'+(gdSym(d.gd)?'<div>'+gdSym(d.gd)+' '+(d.gd==='m'?'Kişi':'Qadın')+'</div>':'')+bdAgeOf(d.id)+'<div>🆔 '+esc(d.id)+'</div><div>⭐ Lv.'+d.lv+'</div></div>'+(d.bio?'<div class="profile-bio">“'+esc(d.bio)+'”</div>':'')+'<div class="fig" style="margin:10px 0">'+btn+'</div></div>';
 }
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bom-sp]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.getAttribute('data-bom-sp'),d=C.sprof;
   if(a==='back'){C.view='friends';C.fradd=true;render();return;}
@@ -6237,7 +6312,7 @@ var BSN={c:{}};
 function bomLoadSeen(id){
   if(!fbDb||!fbUser||!playerOwnerReady||!ID_RE.test(String(id)))return;
   var x=BSN.c[id]=BSN.c[id]||{ms:0,ho:false,t:0};if(x.busy)return;x.busy=true;
-  fbDb.collection('publicProfiles').doc(id).get().then(function(d){var v=d.exists?d.data():{};x.ms=v.ts&&v.ts.toMillis?v.ts.toMillis():0;x.ho=v.ho===1;x.lv=Math.max(0,+v.lv||0);x.pop=Math.trunc(+v.pop||0);x.pp=Math.max(0,Math.trunc(+v.pp||0));x.wn=Math.max(0,Math.trunc(+v.wn||0));x.ok=d.exists;x.t=Date.now();})
+  fbDb.collection('publicProfiles').doc(id).get().then(function(d){var v=d.exists?d.data():{};x.ms=v.ts&&v.ts.toMillis?v.ts.toMillis():0;x.ho=v.ho===1;x.lv=Math.max(0,+v.lv||0);x.pop=Math.trunc(+v.pop||0);x.pp=Math.max(0,Math.trunc(+v.pp||0));x.wn=Math.max(0,Math.trunc(+v.wn||0));x.ag=Math.trunc(+v.ag||0);x.ok=d.exists;x.t=Date.now();})
     .catch(function(){x.t=Date.now();}).then(function(){x.busy=false;try{if(['fprof','friends','fchat','frlb'].indexOf(C.view)>-1)render();}catch(e){}});
 }
 function bomSeenLine(id){var v=bomLastSeen(String(id||''));return v&&v!=='bilinmir'?'<div class="profile-level">🕒 Son görünmə: '+v+'</div>':'';}
