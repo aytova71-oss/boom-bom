@@ -125,6 +125,8 @@ footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
     <textarea id="bcBody" maxlength="500" placeholder="Elan mətni"></textarea>
     <input id="bcGift" type="number" inputmode="numeric" min="0" max="1000000" placeholder="Hamıya hədiyyə jeton (istəyə bağlı)">
     <button class="btn" id="doBc">Hamıya göndər</button>
+    <button class="btn alt" id="doBcList">📋 Göndərilmiş elanlar</button>
+    <div id="bcList"></div>
   </div>
 
   <div id="sLog" class="sec hidden">
@@ -281,6 +283,12 @@ $('doUnban').onclick=()=>setBan(false);
 
 /* Elan */
 $('doBc').onclick=async()=>{const t=$('bcTitle').value.trim(),b=$('bcBody').value.trim();if(!t||!b){toast('Başlıq və mətn yaz');return}try{const gf=Math.floor(Number($('bcGift').value)||0);if(gf<0||gf>1000000){toast('Hədiyyə 0–1 000 000 aralığında olmalıdır');return}await db.collection('broadcasts').add({title:t.slice(0,60),body:b.slice(0,500),by:ADMIN_NAME,ts:TS(),gift:gf});await log('elan','hamı',t.slice(0,60)+(gf?' +'+gf+' jeton':''));$('bcTitle').value='';$('bcBody').value='';$('bcGift').value='';toast('Elan göndərildi')}catch(e){toast('Göndərilmədi: '+e.message)}};
+
+/* Göndərilmiş elanlar: bax və sil */
+async function bcList(){const box=$('bcList');try{const sn=await db.collection('broadcasts').orderBy('ts','desc').limit(50).get();box.textContent='';if(sn.empty){box.textContent='Elan yoxdur.';return}
+  sn.docs.forEach(d=>{const x=d.data(),row=el('div',null,'padding:8px 0;border-top:1px solid var(--bd)');row.appendChild(el('div',(x.title||'')+(x.gift?' · 🎁 '+x.gift+' jeton':''),'font-weight:700'));row.appendChild(el('div',x.body||''));
+    const b=el('button','🗑️ Sil');b.className='btn red';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Əminsən? Yenə bas';return}try{await db.collection('broadcasts').doc(d.id).delete();await log('elan-sil','hamı',String(x.title||''));toast('Elan silindi');bcList()}catch(e){toast('Silinmədi: '+e.message)}};row.appendChild(b);box.appendChild(row)})}catch(e){toast(e.message)}}
+$('doBcList').onclick=bcList;
 
 /* Jurnal */
 $('doLog').onclick=async()=>{try{const sn=await db.collection('adminLog').orderBy('ts','desc').limit(30).get();const box=$('logList');box.textContent='';if(sn.empty){box.textContent='Jurnal boşdur.';return}sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const row=document.createElement('div');row.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';row.textContent=t+' · '+(x.type||'')+' · '+(x.target||'')+' · '+(x.detail||'');box.appendChild(row)})}catch(e){toast(e.message)}};
