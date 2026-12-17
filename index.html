@@ -4504,12 +4504,7 @@ function bdReady(){return typeof fbDb!=='undefined'&&fbDb&&fbUser&&playerOwnerRe
 function bdTick(){
   if(!bdReady())return;var id=String(ECO.id);
   if(BD.id!==id){if(BD.busy)return;BD.busy=1;fbDb.collection('birthdays').doc(id).get().then(function(s){BD.id=id;BD.doc=s.exists?s.data():null;BD.busy=0;bdCard(true);bdTick();}).catch(function(e){BD.busy=0;console.warn('Birthday:',e&&e.code||e);});return;}
-  var n=bdNow(),x=BD.doc,k=id+'_'+n.y;if(!x||x.d!==n.d||x.m!==n.m||BD.tried===k)return;BD.tried=k;
-  var name=String(profile.name||'Oyunçu').slice(0,14),text='👑 Hörmətli '+name+'!\n'+n.d+' '+BDM[n.m-1]+' sizin xüsusi gününüzdür. Qadient ailəsi sizi ürəkdən təbrik edir, arzularınızın gerçək olmasını diləyir.\n🎉 Ad gününüz mübarək!';
-  /* qeyd yalnız bir dəfə yaradılır, ona görə hədiyyə təkrarlanmır */
-  fbDb.collection('birthdayLog').doc(k).set({id:id,name:name,year:n.y,gift:5000,text:text,ts:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){
-    ECO.tokens=(+ECO.tokens||0)+5000;saveEco();inboxAdd('🎂 Ad gününüz mübarək!',text+'\n🎁 +5000 jeton','mail','Qadient');bdShow(text);render();
-  }).catch(function(e){console.warn('Birthday gift:',e&&e.code||e);});
+  /* hədiyyəni server (birthdayGift funksiyası) göndərir */
 }
 function bdShow(text){
   var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000d;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden';
