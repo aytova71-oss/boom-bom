@@ -73,6 +73,7 @@ footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
     <button class="tile" data-sec="sStat"><i>📊</i><span>Statistika</span></button>
     <button class="tile" data-sec="sPromo"><i>🎟️</i><span>Promo kodlar</span></button>
     <button class="tile wide" data-sec="sTick"><i>✅</i><span>Mavi tik</span></button>
+    <button class="tile wide" data-sec="sBday"><i>🎂</i><span>Ad günləri</span></button>
   </div>
 
   <div id="sCheck" class="sec hidden">
@@ -117,6 +118,12 @@ footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
     <input id="banReason" maxlength="200" placeholder="Səbəb (oyunçuya göstərilir)">
     <select id="banDur" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);background:#050c18;color:var(--tx);font:inherit;margin:6px 0"><option value="3600000">1 saat</option><option value="86400000">24 saat</option><option value="604800000">7 gün</option><option value="2592000000">30 gün</option><option value="0" selected>Daimi</option></select>
     <div class="row"><button class="btn red" id="doBan">Ban et</button><button class="btn alt" id="doUnban">Banı götür</button></div>
+  </div>
+
+  <div id="sBday" class="sec hidden">
+    <h3>🎂 Ad günləri</h3>
+    <button class="btn" id="doBday">Yenilə</button>
+    <div id="bdList"></div>
   </div>
 
   <div id="sBc" class="sec hidden">
@@ -195,7 +202,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo'];
+const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -289,6 +296,19 @@ async function bcList(){const box=$('bcList');try{const sn=await db.collection('
   sn.docs.forEach(d=>{const x=d.data(),row=el('div',null,'padding:8px 0;border-top:1px solid var(--bd)');row.appendChild(el('div',(x.title||'')+(x.gift?' · 🎁 '+x.gift+' jeton':''),'font-weight:700'));row.appendChild(el('div',x.body||''));
     const b=el('button','🗑️ Sil');b.className='btn red';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Əminsən? Yenə bas';return}try{await db.collection('broadcasts').doc(d.id).delete();await log('elan-sil','hamı',String(x.title||''));toast('Elan silindi');bcList()}catch(e){toast('Silinmədi: '+e.message)}};row.appendChild(b);box.appendChild(row)})}catch(e){toast(e.message)}}
 $('doBcList').onclick=bcList;
+
+/* Ad günləri */
+$('doBday').onclick=async()=>{const box=$('bdList');try{
+  const [a,h]=await Promise.all([db.collection('birthdays').get(),db.collection('birthdayLog').orderBy('ts','desc').limit(100).get()]);
+  const t=new Date(Date.now()+4*3600000),dm=x=>String(x.d).padStart(2,'0')+'.'+String(x.m).padStart(2,'0'),all=a.docs.map(d=>d.data()).sort((x,y)=>x.m-y.m||x.d-y.d);
+  box.textContent='';
+  const part=(title,rows)=>{box.appendChild(el('div',title,'font-weight:700;margin-top:12px'));if(!rows.length)box.appendChild(el('div','Yoxdur.'));rows.forEach(r=>box.appendChild(el('div',r,'padding:6px 0;border-top:1px solid var(--bd);white-space:pre-line')))};
+  const age=x=>t.getUTCFullYear()-x.y-((t.getUTCMonth()+1<x.m||(t.getUTCMonth()+1===x.m&&t.getUTCDate()<x.d))?1:0);
+  const line=x=>dm(x)+(x.y?'.'+x.y:'')+' · '+x.name+' · '+x.id+(x.y?' · '+age(x)+' yaş':'');
+  part('🎉 Bu gün',all.filter(x=>x.d===t.getUTCDate()&&x.m===t.getUTCMonth()+1).map(line));
+  part('📅 Bütün ad günləri ('+all.length+')',all.map(line));
+  part('🎁 Göndərilən təbrik və hədiyyələr',h.docs.map(d=>{const x=d.data();return fmtT(x.ts)+' · '+x.name+' · '+x.id+' · +'+x.gift+' jeton\n'+x.text}));
+}catch(e){toast('Yüklənmədi: '+e.message)}};
 
 /* Jurnal */
 $('doLog').onclick=async()=>{try{const sn=await db.collection('adminLog').orderBy('ts','desc').limit(30).get();const box=$('logList');box.textContent='';if(sn.empty){box.textContent='Jurnal boşdur.';return}sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const row=document.createElement('div');row.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';row.textContent=t+' · '+(x.type||'')+' · '+(x.target||'')+' · '+(x.detail||'');box.appendChild(row)})}catch(e){toast(e.message)}};
