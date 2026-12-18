@@ -670,6 +670,7 @@ body.kbd{align-items:flex-start}
 .adm-em.sm{width:22px!important;margin-left:3px}.rt>b{display:flex;align-items:center;gap:2px;flex-wrap:wrap}.rt>b>.player-verified-tick{margin-left:2px}
 .pf-cnt{pointer-events:none}.pf-bio .pf-ed{position:relative!important;z-index:3;min-width:46px;min-height:46px;margin-bottom:8px}.hx-chip{display:flex;gap:8px;justify-content:flex-start;margin-bottom:6px}
 .cg .cos,.cg .cos:nth-child(3n+2){transform:none!important}.cg .cos>small{min-height:2.6em!important;display:flex!important;align-items:center;justify-content:center}.cg-h{margin:8px 2px;font-size:15px;text-align:left}.pf-hero .pf-av{flex:none;padding:0 6px}.pf-hero .pf-av .av.xl[class*=" fr-v"]{transform:scale(.62)!important;margin:0!important}.pf-bio{padding-bottom:18px!important}.pf-bio .pf-cnt{bottom:3px}
+.wg-card>.btn,.wg-card>button.btn{margin-top:12px}.hx-chip{margin-bottom:8px}.wg-grid{gap:10px}
 .hx-bank b,.hx-bank small{display:block;margin-bottom:6px}.hx-bank button{width:100%}
 .player-verified-tick{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;margin-left:4px;width:15px;height:15px;border-radius:50%;background:#1685f8;color:#fff;font-size:11px;font-weight:900;line-height:1}
 
@@ -8534,7 +8535,8 @@ function hxView(){
     h+=top('⚔️ Duel')+'<div class="wg-card"><h3>'+esc(HX.pls[HX.pi].n)+' hazır olsun</h3><p>Hər iki oyunçuya eyni suallar eyni sıra ilə veriləcək. Rəqibin cavabları nəticəyə qədər göstərilmir.</p><button class="btn" data-hx="begin">Başla</button></div>';
   }else if(HX.scr==='play'){
     var w=HX.w[0],pl=HX.pls[HX.pi];
-    h+='<div class="wg-top"><button class="btn ghost sm" data-hx="menu">✕</button><b>'+(HX.kind==='duel'?esc(pl.n)+' · ':'')+(HX.i+1)+'/'+HX.list.length+'</b><b>⭐ '+pl.s+'</b></div>'+
+    h+='<div class="hx-chip"><span class="btn ghost sm" style="pointer-events:none">🪙 '+(+ECO.tokens||0)+'</span><span class="btn ghost sm" style="pointer-events:none">💎 '+(HXS.bank||0)+'</span></div>'+
+    '<div class="wg-top"><button class="btn ghost sm" data-hx="menu">✕</button><b>'+(HX.kind==='duel'?esc(pl.n)+' · ':'')+(HX.i+1)+'/'+HX.list.length+'</b><b>⭐ '+pl.s+'</b></div>'+
     '<div class="hx-clue"><small>'+esc(HX.w[2])+' · '+w.length+' hərf · '+HX.base+' xal</small><p data-notr>'+esc(HX.w[1])+'</p></div>'+
     '<div class="hx-timer"><div class="hx-ring" id="hx-r" style="--p:'+(HX.left/HX.tot*360)+'deg"><b id="hx-t">'+Math.ceil(HX.left)+'</b></div></div>'+hxHex(w,HX.hint,HX.open,HX.res&&HX.res.ok);
     if(HX.open){h+='<div class="wg-card hx-res '+(HX.res.ok?'ok':'no')+'"><h3>'+(HX.res.ok?'✅ Düzgün! +'+HX.res.pts:'⏰ '+(HX.left<=0?'Vaxt bitdi':'Bağlandı')+' · 0 xal')+'</h3><p>Cavab: <b>'+esc(w)+'</b></p><button class="btn" data-hx="next">'+(HX.i<HX.list.length-1?'Növbəti söz →':(HX.kind==='duel'&&HX.pi===0?'2-ci oyunçuya ver →':'Nəticə'))+'</button></div>';}
