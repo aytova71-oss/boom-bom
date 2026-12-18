@@ -2893,14 +2893,15 @@ function fData(hint,d,conn){
     var rref=String(d.ref||''),rcode=String(d.code||'').toUpperCase(),rch=ECO.fr.chat[from]||[],rf=null;rch.forEach(function(m){if(m.inv&&m.inv.id===rref)rf=m;});
     if(!isF||!rf||rf.inv.from||rf.inv.status!=='accepted'||!/^[A-HJ-KM-NP-Z2-9]{5}$/.test(rcode))return true;
     if(gxActiveGame()){frNotify(info.n+' oyun otağını hazırladı, amma sən başqa oyundasan.');return true;}
-    C.gid=normGid(rf.inv.game);C.pm='friend';C.toast='';C.peek=false;joinRoom(rcode);return true;
+    C.gid=normGid(rf.inv.game);C.pm='friend';C.toast='';C.peek=false;if(C.gid==='bus'&&window.brInvJoin){window.brInvJoin(rcode);return true;}joinRoom(rcode);return true;
   }
   if(d.type==='FGACT'){
     var actionId=String(d.i||'').slice(0,30);if(actionId){try{conn.send({type:'FACK',k:actionId,from:ECO.id});}catch(x){}if(ECO.fr.seen.indexOf(actionId)>-1)return true;ECO.fr.seen.push(actionId);if(ECO.fr.seen.length>200)ECO.fr.seen.shift();}
     var ref=String(d.ref||''),st=String(d.status||''),ich=ECO.fr.chat[from]||[],found=null;
     ich.forEach(function(m){if(m.inv&&m.inv.id===ref)found=m;});
     if(found){found.inv.status=st;found.inv.updated=Date.now();saveEco();}
-    if(st==='accepted'){frNotify(info.n+' oyun dəvətini qəbul etdi. Otaq yaradılır.');if(found){C.gid=normGid(found.inv.game);createRoom(function(code){C.autoCode=code;frQueue(from,'groom',found.inv.id+':'+code);frFlush(from,true);frSendMsg(from,'Dəvət qəbul edildi! '+(found.inv.gameName||'Oyun')+' otağı hazırdır. Dostun avtomatik qoşulur.');});}}
+    if(st==='accepted'){frNotify(info.n+' oyun dəvətini qəbul etdi. Otaq yaradılır.');if(found&&normGid(found.inv.game)==='bus'){var bcode=window.brInvHost&&window.brInvHost();if(!bcode){frSendMsg(from,'Avtobus otağı açıla bilmədi.');return true;}frQueue(from,'groom',found.inv.id+':'+bcode);frFlush(from,true);frSendMsg(from,'Dəvət qəbul edildi! '+(found.inv.gameName||'Avtobus Yarışı')+' otağı hazırdır. Dostun avtomatik qoşulur.');}
+    else if(found){C.gid=normGid(found.inv.game);createRoom(function(code){C.autoCode=code;frQueue(from,'groom',found.inv.id+':'+code);frFlush(from,true);frSendMsg(from,'Dəvət qəbul edildi! '+(found.inv.gameName||'Oyun')+' otağı hazırdır. Dostun avtomatik qoşulur.');});}}
     else if(st==='declined'){frNotify(info.n+' dəvəti rədd etdi.');}
     else if(st==='cancelled'){frNotify(info.n+' oyun dəvətini ləğv etdi.');}
     if(C.view==='fchat'&&C.fcid===from)render();return true;
@@ -4572,14 +4573,15 @@ setInterval(bdGate,4000);
 new MutationObserver(function(){bdCard();}).observe(document.documentElement,{childList:true,subtree:true});
 setInterval(bdTick,5000);
 
-function render(){   if(WDW.active&&C.view!=='wordle')wdStopOnline();if(C.view==='pick-game'||C.view==='game-modes')C.view='games';
+function render(){   if(C.gid==='bus'&&C.pm==='friend'&&(C.view==='online-setup'||C.view==='waiting')&&window.brOpenFriend){window.brOpenFriend();return;}
+  if(WDW.active&&C.view!=='wordle')wdStopOnline();if(C.view==='pick-game'||C.view==='game-modes')C.view='games';
   if(C._lastView!==undefined&&C._lastView!==C.view){
     if(!C._navBack)BOM_NAV_STACK.push(C._lastView);
     C._navBack=false;
   }
   C._lastView=C.view;
-  var ae=document.activeElement,fid=ae&&ae.id,fval=ae&&ae.value,fs=null;
-  try{fs=ae&&ae.selectionStart;}catch(e){}
+  var ae=document.activeElement,fid=ae&&ae.id,fval=ae&&ae.value,fs=null,fe=null;
+  try{fs=ae&&ae.selectionStart;fe=ae&&ae.selectionEnd;}catch(e){}
   var g=C.game,html='';
   if(C.view==='game'&&g&&!C.spectator&&!C.replay)rpRec(g);
   try{rpBar();}catch(e){}
@@ -4747,7 +4749,7 @@ function render(){   if(WDW.active&&C.view!=='wordle')wdStopOnline();if(C.view==
   app.classList.toggle('nosc',C.view==='home');app.classList.toggle('hm3on',C.view==='home');document.body.classList.toggle('hm3on',C.view==='home');app.classList.toggle('dom-fullscreen',C.view==='game'&&!!C.game&&(C.game.g==='dom'||C.game.g==='dom4'));frHook();
   if(C.view==='road'&&!C.rsc){var rc=document.getElementById('road-cur');if(rc){C.rsc=true;rc.scrollIntoView({block:'center'});}}
   var md=document.getElementById('chat-msgs');if(md)md.scrollTop=md.scrollHeight;
-  if(fid){var el=document.getElementById(fid);if(el&&el.tagName==='INPUT'){el.value=fval;el.focus();try{if(fs!=null)el.setSelectionRange(fs,fs);}catch(e){}}}
+  if(fid){var el=document.getElementById(fid);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){if(el.value!==fval)el.value=fval;if(document.activeElement!==el)el.focus({preventScroll:true});try{if(fs!=null)el.setSelectionRange(fs,fe==null?fs:fe);}catch(e){}}}
 }
 function trow(key,ic,t,sub,on){return '<button class="row" data-tog="'+key+'" type="button"><span class="ri">'+ic+'</span><span class="rt"><b>'+t+'</b><small>'+sub+'</small></span><span class="sw'+(on?' on':'')+'"></span></button>';}
 function tog(key,label,on){return '<button class="tog" data-tog="'+key+'" type="button"><span>'+label+'</span><span class="sw'+(on?' on':'')+'"></span></button>';}
@@ -8483,7 +8485,7 @@ function hxHex(word,hint,open,ok){
 }
 function hxView(){
   var h='<div class="wgx hx">';
-  var top=function(t){var bk=HXS.bank||0;return '<div class="hx-chip"><button type="button" class="btn ghost sm" data-hxbank>💎 '+bk+'</button>'+(HX.showBank?'<button type="button" class="btn sm" data-hx="cash"'+(bk<10?' disabled':'')+'>🪙 Jetona çevir ('+Math.floor(bk/10)+')</button>':'')+'</div><div class="wg-top"><button class="btn ghost sm" data-hx="'+(HX.scr==='menu'?'exit':'menu')+'">← '+(HX.scr==='menu'?'Oyunlar':'Menyu')+'</button><b>'+t+'</b></div>';};
+  var top=function(t){var bk=HXS.bank||0;return '<div class="hx-chip"><span class="btn ghost sm" style="pointer-events:none">🪙 '+(+ECO.tokens||0)+'</span><button type="button" class="btn ghost sm" data-hxbank>💎 '+bk+'</button>'+(HX.showBank?'<button type="button" class="btn sm" data-hx="cash"'+(bk<10?' disabled':'')+'>🪙 Jetona çevir ('+Math.floor(bk/10)+')</button>':'')+'</div><div class="wg-top"><button class="btn ghost sm" data-hx="'+(HX.scr==='menu'?'exit':'menu')+'">← '+(HX.scr==='menu'?'Oyunlar':'Menyu')+'</button><b>'+t+'</b></div>';};
   if(HX.scr==='menu'){
     h+=top('⬡ Altıbucaqlı Söz')+'<div class="wg-card"><p>Sözün ipucunu oxu, hərflər altıbucaqlarda gizlidir. Düzgün tapanda hamısı açılır.</p><div class="hx-lang">'+Object.keys(HXL).map(function(k){return '<button class="chip'+(HX.lang===k?' on':'')+'" data-hx="lang:'+k+'">'+HXL[k]+'</button>';}).join('')+'</div></div>'+
     '<div class="wg-card hx-bank"><b>💎 Söz xalı: '+(HXS.bank||0)+'</b><small>10 xal = 1 🪙 jeton · '+(Math.floor((HXS.bank||0)/10))+' jeton çevrilə bilər</small><button class="btn" data-hx="cash"'+((HXS.bank||0)<10?' disabled':'')+'>🪙 Jetona çevir</button></div>'+
@@ -9181,7 +9183,8 @@ function brHostData(n,conn,d){
     var seat=-1;for(var i=1;i<n.n;i++)if(!n.conns[i]){seat=i;break;}
     if(seat<0||BR.scr!=='lobby'){try{conn.send({type:'BR_FULL'});}catch(e){}setTimeout(function(){try{conn.close();}catch(e){}},300);return;}
     conn._seat=seat;n.conns[seat]=conn;n.names[seat]=String(d.name||'Dost').slice(0,14);
-    if(C.view==='bom-wg')render();brPush();return;
+    if(C.view==='bom-wg')render();brPush();
+    if(n.auto&&n.n===2)setTimeout(function(){if(BRN===n&&BR&&BR.scr==='lobby'&&Object.keys(n.conns).length)brStart('net');},1200);return;
   }
   if(d.type==='BR_ACT'&&BR&&BR.scr==='game'&&!BR.over&&conn._seat!=null&&BR.cur===conn._seat&&BR.pl[conn._seat].t==='rem'){
     if(d.a==='roll')brRoll();else if(d.a==='move'&&BR.phase==='pick')brMove(+d.x);
@@ -9321,6 +9324,9 @@ function brRepStart(){var R=null;if(BRREC&&BRREC.s.length>1&&BRREC.s[BRREC.s.len
   if(!R||!R.s||R.s.length<2){toast('Təkrar üçün qeydə alınmış yarış yoxdur',2500);return;}
   BRRP={R:R,i:0,play:false,ang:{},bk:BR&&BR.scr==='game'?BR:null};BR={scr:'replay',paid:true};render();}
 function brRepExit(){if(BRRP){clearTimeout(BRRP.tm);var bk=BRRP.bk,lib=BRRP.lib;BRRP=null;if(lib){BR=null;document.body.classList.remove('rp-on');C.view='bag';C.bagTab='stats';C.bagStatPage='rpl';C.rplGame='bus';}else BR=bk||{scr:'menu',paid:false,nsel:2};}render();}
+window.brInvHost=function(){C.gid='bus';C.pm='friend';brOpen();BR.nsel=2;brHost();if(BRN)BRN.auto=1;return BRN&&BRN.code;};
+window.brInvJoin=function(code){C.gid='bus';C.pm='friend';brOpen();brJoin(code);};
+window.brOpenFriend=function(){C.pm='friend';brOpen();};
 window.brRepExit=brRepExit;
 window.brRepOpen=function(R,lib){BRRP={R:R,i:0,play:false,ang:{},bk:null,lib:!!lib};BR={scr:'replay',paid:true};C.gid='bus';C.view='bom-wg';C.wgk='bus';render();};
 window.brRepSet=function(i){if(BRRP){BRRP.i=i;render();}};
