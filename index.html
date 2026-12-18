@@ -670,6 +670,7 @@ body.kbd{align-items:flex-start}
 .adm-em.sm{width:22px!important;margin-left:3px}.rt>b{display:flex;align-items:center;gap:2px;flex-wrap:wrap}.rt>b>.player-verified-tick{margin-left:2px}
 .pf-cnt{pointer-events:none}.pf-bio .pf-ed{position:relative!important;z-index:3;min-width:46px;min-height:46px;margin-bottom:8px}.hx-chip{display:flex;gap:8px;justify-content:flex-start;margin-bottom:6px}
 .cg .cos,.cg .cos:nth-child(3n+2){transform:none!important}.cg .cos>small{min-height:2.6em!important;display:flex!important;align-items:center;justify-content:center}.cg-h{margin:8px 2px;font-size:15px;text-align:left}.pf-hero .pf-av{flex:none;padding:0 6px}.pf-hero .pf-av .av.xl[class*=" fr-v"]{transform:scale(.62)!important;margin:0!important}.pf-bio{padding-bottom:18px!important}.pf-bio .pf-cnt{bottom:3px}
+.hx-bank b,.hx-bank small{display:block;margin-bottom:6px}.hx-bank button{width:100%}
 .player-verified-tick{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;margin-left:4px;width:15px;height:15px;border-radius:50%;background:#1685f8;color:#fff;font-size:11px;font-weight:900;line-height:1}
 
 /* BOM BOM unified responsive neon interface */
@@ -2818,6 +2819,14 @@ function boxListen(){
   },function(e){console.warn('Box:',e&&e.code||e);FBX.id='';});
 }
 setInterval(boxListen,3000);
+/* dəvət gözləmə ekranları sonsuz ilişməsin */
+var WATCH={at:0};
+setInterval(function(){
+  var waiting=C.view==='waiting'&&C.autoCode&&C.autoCode===C.code;
+  if(waiting){if(!WATCH.at)WATCH.at=Date.now();else if(Date.now()-WATCH.at>90000){WATCH.at=0;var b=document.querySelector('[data-go="home"]');if(b)b.click();toast('Dost qoşulmadı. Dəvəti yenidən göndərin.',3500);}}
+  else WATCH.at=0;
+  if(window.brInvWatch&&C.view==='bom-wg'&&C.wgk==='bus'&&window.brInvWatch()){C.view='home';render();toast('Dost qoşulmadı. Otaq bağlandı.',3500);}
+},5000);
 function frFlush(only,force){
   if(!peerOK()&&!boxOK())return;
   Object.keys(ECO.fr.pend).forEach(function(id){
@@ -8375,7 +8384,7 @@ function bomExtraGameView(){return view();}
 ;(function(){
 /* ===== Altıbucaqlı Söz (hexword) + Çarxı Fələk (wheel) — ayrı modul ===== */
 var defs=[
- {id:'hexword',icon:'⬡',name:'Altıbucaqlı Söz',desc:'İpucuna görə sözü tap, hər hərf altıbucaqda açılır',modes:['bot','duo','offline']},
+ {id:'hexword',icon:'⬡',name:'Altıbucaqlı Söz',desc:'İpucuna görə sözü tap, hər hərf altıbucaqda açılır',modes:['offline']},
  {id:'wheel',icon:'🎡',name:'Çarxı Fələk',desc:'2–3 oyunçu, fələk, samit/sait və Super Final',modes:['bot','friend','duo','offline']}
 ];
 defs.forEach(function(d){var g=GAMES.filter(function(z){return z.id===d.id;})[0];if(!g)GAMES.push({id:d.id,icon:d.icon,name:d.name,desc:d.desc,modes:d.modes.slice()});});
@@ -8422,7 +8431,7 @@ function hxPick(lang,kind,lvI){
   var pk=shuf(fresh).slice(0,5);
   SN[key]=used.concat(pk.map(function(w){return w[0];}));hxSave();return pk;
 }
-function hxOpen(){stopT();HX={scr:'menu',lang:(ls('bb-hxl',null)||(HXB[settings.lang]?settings.lang:'az')),paid:false,bot:false};C.view='bom-wg';C.wgk='hx';render();if(C.pm==='bot'){HX.bot=true;hxStart('duel');}else if(C.pm==='duo'){HX.bot=false;hxStart('duel');}}
+function hxOpen(){stopT();HX={scr:'menu',lang:(ls('bb-hxl',null)||(HXB[settings.lang]?settings.lang:'az')),paid:false,bot:false};C.view='bom-wg';C.wgk='hx';render();}
 function hxStart(kind,lvI){
   var list=hxPick(HX.lang,kind,lvI);
   HX.bankAdd=0;  HX.kind=kind;HX.lvI=lvI;HX.list=list;HX.i=0;HX.pls=kind==='duel'?(HX.bot?[{n:'Sən',s:0,c:0,t:0,per:[]},{n:'🤖 Bot',s:0,c:0,t:0,per:[]}]:[{n:'1-ci oyunçu',s:0,c:0,t:0,per:[]},{n:'2-ci oyunçu',s:0,c:0,t:0,per:[]}]):[{n:'Sən',s:0,c:0,t:0,per:[]}];
@@ -9352,6 +9361,7 @@ function brRepExit(){if(BRRP){clearTimeout(BRRP.tm);var bk=BRRP.bk,lib=BRRP.lib;
 window.brInvHost=function(){C.gid='bus';C.pm='friend';brOpen();BR.nsel=2;brHost();if(BRN)BRN.auto=1;return BRN&&BRN.code;};
 window.brInvJoin=function(code){C.gid='bus';C.pm='friend';brOpen();brJoin(code);};
 window.brOpenFriend=function(){C.pm='friend';brOpen();};
+window.brInvWatch=function(){var n=BRN;if(!n||!n.auto||!BR||BR.scr!=='lobby')return false;if(!n.at)n.at=Date.now();if(Date.now()-n.at>90000&&!Object.keys(n.conns||{}).length){brReset();return true;}return false;};
 window.brRepExit=brRepExit;
 window.brRepOpen=function(R,lib){BRRP={R:R,i:0,play:false,ang:{},bk:null,lib:!!lib};BR={scr:'replay',paid:true};C.gid='bus';C.view='bom-wg';C.wgk='bus';render();};
 window.brRepSet=function(i){if(BRRP){BRRP.i=i;render();}};
