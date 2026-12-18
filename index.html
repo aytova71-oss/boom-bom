@@ -2793,14 +2793,39 @@ function fConn(id,cb){
 }
 function fSend(id,obj,cb){fConn(id,function(c){if(!c){if(cb)cb(false);return;}try{c.send(obj);if(cb)cb(true);}catch(x){if(cb)cb(false);}});}
 function frPacket(it){var b=frMe();b.i=it.i;if(it.y==='req')b.type='FREQ';else if(it.y==='acc')b.type='FACC';else if(it.y==='del')b.type='FDEL';else if(it.y==='gift'){var gp=String(it.t||'').split(':');b.type='FGIFT';b.g=gp[0];b.gn=+gp[1]||1;b.ts=it.ts;}else if(it.y==='cgift'){b.type='FCGIFT';b.k=String(it.t||'');b.ts=it.ts;}else if(it.y==='ginv'){b.type='FGINV';b.game=String(it.t||'mine');b.ts=it.ts;}else if(it.y==='gact'){var ap=String(it.t||'').split(':');b.type='FGACT';b.ref=ap[0];b.status=ap[1];b.ts=it.ts;}else if(it.y==='groom'){var gr=String(it.t||'').split(':');b.type='FGROOM';b.ref=gr[0];b.code=gr[1];b.ts=it.ts;}else if(it.y==='media'&&MEDIA[it.t]){b.type='FMEDIA';b.k=MEDIA[it.t].k;b.d=MEDIA[it.t].d;b.ts=it.ts;}else if(it.y==='media'){b.type='FMSG';b.t='📎 (media göndərilə bilmədi)';b.ts=it.ts;}else{b.type='FMSG';b.t=it.t;b.ts=it.ts;}return b;}
+function boxOK(){return typeof fbDb!=='undefined'&&fbDb&&fbUser&&playerOwnerReady&&ECO.id;}
+function boxPut(to,pkt,done,fail){var str=JSON.stringify(pkt);if(str.length>900000){fail();return;}
+  fbDb.collection('friendBox').doc(String(to)).collection('items').add({from:String(ECO.id),d:str,ts:firebase.firestore.FieldValue.serverTimestamp()}).then(done).catch(function(e){console.warn('Box send:',e&&e.code||e);fail();});}
+function fbSendItem(id,it){
+  var pkt=frPacket(it);if(!boxOK()){fSend(id,pkt);return;}
+  if(it._bs)return;/* qutuya yazılıb, qarşı tərəfin təsdiqi gözlənilir */
+  if(it._bt&&Date.now()-it._bt<20000)return;it._bt=Date.now();
+  boxPut(id,pkt,function(){it._bs=1;},function(){it._bt=0;fSend(id,pkt);});
+}
+var FBX={id:'',unsub:null};
+function boxListen(){
+  if(!boxOK()||FBX.id===String(ECO.id))return;
+  if(FBX.unsub){try{FBX.unsub();}catch(e){}}FBX.id=String(ECO.id);
+  FBX.unsub=fbDb.collection('friendBox').doc(FBX.id).collection('items').onSnapshot(function(sn){
+    var arr=[];sn.docChanges().forEach(function(ch){if(ch.type==='added')arr.push(ch.doc);});
+    var ms=function(d){var t=d.data().ts;return t&&t.toMillis?t.toMillis():Date.now();};
+    arr.sort(function(a,b){return ms(a)-ms(b);});
+    arr.forEach(function(doc){var x=doc.data(),pkt,from=String(x.from||'');
+      try{pkt=JSON.parse(x.d);}catch(e){doc.ref.delete().catch(function(){});return;}
+      var conn={open:true,_box:1,close:function(){},send:function(o){if(boxOK())boxPut(from,Object.assign({from:String(ECO.id)},o),function(){},function(){});}};
+      try{fData(from,pkt,conn);}catch(e){console.warn('Box recv:',e);}
+      doc.ref.delete().catch(function(){});});
+  },function(e){console.warn('Box:',e&&e.code||e);FBX.id='';});
+}
+setInterval(boxListen,3000);
 function frFlush(only,force){
-  if(!peerOK())return;
+  if(!peerOK()&&!boxOK())return;
   Object.keys(ECO.fr.pend).forEach(function(id){
     if(only&&only!==id)return;
     var q=ECO.fr.pend[id];if(!q||!q.length){delete ECO.fr.pend[id];return;}
     if(!force&&FBUSY[id]&&Date.now()-FBUSY[id]<6000)return;
     FBUSY[id]=Date.now();
-    q.slice(0,25).forEach(function(it){fSend(id,frPacket(it));});
+    q.slice(0,25).forEach(function(it){fbSendItem(id,it);});
   });
 }
 function pingAll(){if(!peerOK()||settings.hideOn)return;ECO.fr.list.forEach(function(f){var b=frMe();b.type='FPING';fSend(f.id,b);});}
@@ -2859,7 +2884,7 @@ function fData(hint,d,conn){
   if(d.type==='FACK'){frAck(from,String(d.k||'').slice(0,30));return true;}
   var info=frClean(Object.assign({},d,{from:from})),isF=frFind(from),was=frOnline(from);
   if(d.type==='FGIFT'&&d.gn==null&&isF)info.n=isF.n;
-  FON[from]=Date.now();
+  if(!(conn&&conn._box))FON[from]=Date.now();
   if(isF){isF.n=info.n;isF.av=info.av;isF.fr=info.fr;isF.ns=info.ns;isF.lv=info.lv;isF.gd=info.gd;isF.bio=info.bio;}
   if(d.type==='FWDSTATUS'){WDLIVE[from]={active:!!d.active,ts:Date.now(),game:'wordle'};if(C.view==='friends')render();return true;}
   if(d.type==='FWDWATCH'){
