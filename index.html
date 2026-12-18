@@ -2432,7 +2432,7 @@ function accClick(k){
   }
 }
 function navHtml(){
-  var on=['home','games','shop','bag','account','road','buy','friends'].indexOf(C.view)>-1,nb=document.getElementById('nav'),cv=C.view==='buy'?'shop':C.view==='road'?'bag':C.view;
+  var on=['home','games','shop','bag','account','road','buy','friends','msgs','daily','lb'].indexOf(C.view)>-1,nb=document.getElementById('nav'),cv=C.view==='buy'?'shop':C.view==='road'?'bag':C.view;
   document.body.classList.toggle('hasnav',on);
   var it=function(v,i,t){return'<button type="button" data-nav="'+v+'" aria-label="'+t+'" class="'+(cv===v?'on':'')+'" style="position:relative"><span>'+i+'</span>'+t+(false?'<i class="nb">'+frUnread()+'</i>':'')+'</button>';};
   if(nb)nb.innerHTML=on?'<nav class="bnav">'+it('home','🏠','Ana')+it('shop','🛍️','Mağaza')+'<button type="button" class="mid'+(C.view==='games'||C.view==='pick-game'||C.view==='game-modes'?' on':'')+'" data-nav="games" aria-label="Oyunlar"><span>🎮</span><small>Oyunlar</small></button>'+it('bag','🎒','Çanta')+it('account','👤','Hesab')+'</nav>':'';
@@ -8439,6 +8439,7 @@ function hxStart(kind,lvI){
   HX.pi=0;HX.paid=false;HX.scr=kind==='duel'&&!HX.bot?'hand':'play';if(HX.scr==='play')hxWord();render();
 }
 function hxWord(){
+  if(!HX.net&&(HX.kind!=='duel'||HX.bot))ss('bb-hxres',{kind:HX.kind,lvI:HX.lvI,list:HX.list,i:HX.i,pls:HX.pls,pi:HX.pi,bot:!!HX.bot,lang:HX.lang,ts:Date.now()});
   var w=HX.list[HX.i],sc=hxSecs(w[0].length);
   HX.seen=[];HX.draft='';HX.lastSec=-1;HX.w=w;HX.base=sc[1];HX.tot=sc[0];HX.hints=0;HX.open=false;HX.res=null;HX.shake=0;HX.t0=Date.now();HX.left=sc[0];HX.hint=[];HX.wrong=0;
   stopT();tmr=setInterval(hxTick,200);
@@ -8503,6 +8504,7 @@ function hxNext(){
   hxFinish();
 }
 function hxFinish(){
+  ss('bb-hxres',null);
   HX.scr='res';stopT();var me=HX.pls[0];
   var _bk=function(){};
   if(HX.kind==='single'){_bk();HXS.st.p++;HXS.st.sc+=me.s;hxSave();xpOnce(HX,Math.round(me.s/12),Math.floor(me.s/60));}
@@ -8524,7 +8526,7 @@ function hxView(){
   if(HX.scr==='menu'){
     h+=top('⬡ Altıbucaqlı Söz')+'<div class="wg-card"><p>Sözün ipucunu oxu, hərflər altıbucaqlarda gizlidir. Düzgün tapanda hamısı açılır.</p><div class="hx-lang">'+Object.keys(HXL).map(function(k){return '<button class="chip'+(HX.lang===k?' on':'')+'" data-hx="lang:'+k+'">'+HXL[k]+'</button>';}).join('')+'</div></div>'+
     '<div class="wg-card hx-bank"><b>💎 Söz xalı: '+(HXS.bank||0)+'</b><small>10 xal = 1 🪙 jeton · '+(Math.floor((HXS.bank||0)/10))+' jeton çevrilə bilər</small><button class="btn" data-hx="cash"'+((HXS.bank||0)<10?' disabled':'')+'>🪙 Jetona çevir</button></div>'+
-    '<div class="wg-grid"><button class="wg-big" data-hx="go:single">👤<b>Tək oyunçu</b><small>5 təsadüfi söz</small></button><button class="wg-big" data-hx="go:bot">🤖<b>Botla duel</b><small>Eyni 5 söz, botla xal yarışı</small></button><button class="wg-big" data-hx="go:duel">⚔️<b>Dostla duel</b><small>Eyni cihaz, eyni suallar</small></button><button class="wg-big" data-hx="net">🌐<b>Onlayn duel</b><small>Kodla dostla ayrı telefonda</small></button><button class="wg-big" data-hx="go:daily">📅<b>Günün sözü</b><small>'+(HXS.daily[dayKey()+HX.lang]?'Bugünkü nəticə: '+HXS.daily[dayKey()+HX.lang].s:'Hamıya eyni 5 söz · 1 rəsmi cəhd')+'</small></button><button class="wg-big" data-hx="go:levels">🏆<b>Səviyyələr</b><small>Asan → Ekspert</small></button></div>';
+    (function(){var r=ls('bb-hxres',null);return r&&r.list&&Date.now()-r.ts<7*864e5?'<button class="btn" style="width:100%;margin-bottom:10px" data-hx="resume">▶ Yarımçıq oyuna davam et ('+(r.i+1)+'/'+r.list.length+')</button>':'';})()+'<div class="wg-grid"><button class="wg-big" data-hx="go:single">👤<b>Tək oyunçu</b><small>5 təsadüfi söz</small></button><button class="wg-big" data-hx="go:bot">🤖<b>Botla duel</b><small>Eyni 5 söz, botla xal yarışı</small></button><button class="wg-big" data-hx="go:duel">⚔️<b>Dostla duel</b><small>Eyni cihaz, eyni suallar</small></button><button class="wg-big" data-hx="net">🌐<b>Onlayn duel</b><small>Kodla dostla ayrı telefonda</small></button><button class="wg-big" data-hx="go:daily">📅<b>Günün sözü</b><small>'+(HXS.daily[dayKey()+HX.lang]?'Bugünkü nəticə: '+HXS.daily[dayKey()+HX.lang].s:'Hamıya eyni 5 söz · 1 rəsmi cəhd')+'</small></button><button class="wg-big" data-hx="go:levels">🏆<b>Səviyyələr</b><small>Asan → Ekspert</small></button></div>';
   }else if(HX.scr==='levels'){
     h+=top('🏆 Səviyyələr ('+HXL[HX.lang]+')')+'<div class="wg-list">'+HXLV.map(function(L,i){var u=hxUnlocked(i),b=HXS.lv[HX.lang+i];return '<button class="wg-row" '+(u?'data-hx="lv:'+i+'"':'disabled')+'><span>'+(u?L[3]:'🔒')+'</span><b>'+L[0]+'</b><small>'+(b?'Ən yaxşı: '+b.s+' xal · '+b.c+'/5':(u?'Hələ oynanmayıb':'Əvvəlki səviyyədə ≥3/5 lazımdır'))+'</small></button>';}).join('')+'</div>';
   }else if(HX.scr==='net'){
@@ -8908,6 +8910,7 @@ document.addEventListener('click',function(e){
     if(a==='nhost'){hxNetHost();return;}
     if(a==='njoin'){var ci=document.getElementById('hx-code');hxNetJoin(ci?ci.value:'');return;}
     if(a==='cash'){var cn=Math.floor((HXS.bank||0)/10);if(cn>0){HXS.bank=(HXS.bank||0)-cn*10;ECO.tokens+=cn;try{saveEco();}catch(x){}hxSave();toast('💎 → 🪙 +'+cn+' jeton',2500,true);}render();return;}
+    if(a==='resume'){var r=ls('bb-hxres',null);if(r&&r.list){HX.lang=r.lang;HX.kind=r.kind;HX.lvI=r.lvI;HX.list=r.list;HX.i=r.i;HX.pls=r.pls;HX.pi=r.pi;HX.bot=r.bot;HX.paid=false;HX.bankAdd=0;HX.scr='play';hxWord();render();}return;}
     if(a==='menu'){stopT();hxNetClose();HX.scr='menu';render();return;}
     if(a.indexOf('lang:')===0){HX.lang=a.slice(5);ss('bb-hxl',HX.lang);render();return;}
     if(a.indexOf('go:')===0){var k=a.slice(3);if(k==='levels'){HX.scr='levels';render();}else if(k==='bot'){HX.bot=true;hxStart('duel');}else{HX.bot=(k==='duel'?false:HX.bot);if(k!=='duel')HX.bot=false;hxStart(k);}return;}
