@@ -33,7 +33,7 @@ body{background:linear-gradient(135deg,#2a2a2a 0,#050505 18%,#050505 80%,#2b2108
 header{justify-content:flex-start;border:0;gap:8px;padding:12px 0 4px}
 .logo{width:72px;height:80px;flex:none;text-align:center;position:relative}.logo b{display:block;font-size:24px;line-height:22px}
 .logo i{display:grid;place-items:center;width:58px;height:56px;margin:auto;font:900 34px Georgia,serif;color:#eee;background:linear-gradient(#444,#0a0a0a);border:3px solid var(--pr);border-radius:10px 10px 50% 50%;box-shadow:0 0 16px #f7b92888}
-.brand{flex:1;text-align:center}.brand b{display:block;line-height:20px;font-size:22px}
+.brand{flex:1;text-align:left}.brand h2{font-size:32px!important}#bell{position:relative;flex:none;align-self:flex-start;width:52px;height:52px;margin-top:6px;border-radius:50%;font-size:26px;background:#0b0b0b;border:2px solid var(--pr);box-shadow:0 0 14px #f7b92888;color:#fff}#bellN{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#e11d48;color:#fff;font:700 13px/22px system-ui;text-align:center}.bdTabs{display:flex;gap:6px;margin:8px 0}.bdTabs .btn{flex:1;margin:0;padding:9px 4px;font-size:13px}.bdTabs .on{outline:2px solid var(--pr)}.brand b{display:block;line-height:20px;font-size:22px}
 .brand h2{font:900 36px/1 Georgia,serif;letter-spacing:1px;background:linear-gradient(#fff,#8d8d8d 55%,#eee);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand strong{display:block;font:800 25px/1.1 Georgia,serif;color:var(--pr)}.brand em{font-size:12px;color:#ddd}
 #who{display:block;width:max-content;max-width:100%;margin:4px 0 0 auto;padding:5px 12px;border:1px solid #777;border-radius:10px;color:#fff;overflow:hidden;text-overflow:ellipsis}
@@ -49,7 +49,7 @@ input,textarea,select{background:#080808!important}#toast{background:#1c1708}
 footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
 </style></head>
 <body><main>
-<header><div class="logo"><b>👑</b><i>Q</i></div><div class="brand"><b>👑</b><h2>QADİENT</h2><strong>Admin</strong><em>Play discover enjoy</em></div></header>
+<header><div class="logo"><b>👑</b><i>Q</i></div><div class="brand"><b>👑</b><h2>QADİENT</h2><strong>Admin</strong><em>Play discover enjoy</em></div><button type="button" id="bell" aria-label="Bildirişlər">🔔<span id="bellN" class="hidden">1</span></button></header>
 <small id="who"></small>
 
 <section id="gate" class="gate"><p>Admin girişi</p><button class="btn" id="login">Google ilə daxil ol</button></section>
@@ -59,7 +59,6 @@ footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
     <input id="pid" maxlength="9" placeholder="Oyunçu ID: ABCD-1234" autocomplete="off">
   </div>
 
-  <div id="bdBanner" class="hidden" style="margin:8px 0;padding:12px;border:2px solid var(--pr);border-radius:16px;background:#2a1f05;text-align:center"></div>
   <div class="grid">
     <button class="tile" data-sec="sCheck"><i>🔍</i><span>Oyunçunu yoxla</span></button>
     <button class="tile" data-sec="sAdm"><i>🛡️</i><span>Admin nişanı</span></button>
@@ -303,10 +302,12 @@ const bdMon='yanvar,fevral,mart,aprel,may,iyun,iyul,avqust,sentyabr,oktyabr,noya
 const bdToday=()=>{const t=new Date(Date.now()+4*3600000);return{d:t.getUTCDate(),m:t.getUTCMonth()+1,y:t.getUTCFullYear()}};
 async function bdFetchToday(){const n=bdToday(),r=await db.collection('birthdays').where('d','==',n.d).where('m','==',n.m).get();
   const rows=await Promise.all(r.docs.map(async d=>{const x=d.data(),l=await db.collection('birthdayLog').doc(x.id+'_'+n.y).get();return{...x,sent:l.exists}}));return{n,rows}}
-async function bdBanner(){const b=$('bdBanner');try{const {rows}=await bdFetchToday(),w=rows.filter(x=>!x.sent);
-  if(!rows.length){b.classList.add('hidden');return}
-  b.classList.remove('hidden');b.textContent='';b.appendChild(el('div','🎂 Bu gün '+rows.length+' oyunçunun ad günüdür'+(w.length?' · təbrik göndərilməyib: '+w.length:' · hamısına göndərilib ✅'),'font-weight:700'));
-  const o=el('button','Aç');o.className='btn';o.style.marginTop='8px';o.onclick=()=>{document.querySelector('[data-sec="sBday"]').click();$('doBday').click()};b.appendChild(o)}catch(e){b.classList.add('hidden')}}
+async function bdBanner(){try{const {n,rows}=await bdFetchToday(),w=rows.filter(x=>!x.sent),key=n.y+'-'+n.m+'-'+n.d+':'+w.map(x=>x.id).join(','),bell=$('bell');bell.dataset.key=key;
+  let seen=false;try{seen=localStorage.getItem('bdSeen')===key}catch(e){}
+  const c=$('bellN');if(w.length&&!seen){c.textContent=w.length;c.classList.remove('hidden')}else c.classList.add('hidden')}catch(e){$('bellN').classList.add('hidden')}}
+let bdTab='today';
+$('bell').onclick=()=>{try{localStorage.setItem('bdSeen',$('bell').dataset.key||'')}catch(e){}$('bellN').classList.add('hidden');bdTab='today';
+  if($('sBday').classList.contains('hidden'))document.querySelector('[data-sec="sBday"]').click();else $('doBday').click();setTimeout(()=>$('sBday').scrollIntoView({behavior:'smooth',block:'start'}),250)};
 async function bdSend(){const btn=$('bdSend'),{n,rows}=await bdFetchToday(),w=rows.filter(x=>!x.sent);let ok=0;btn.disabled=true;
   for(const x of w){const text='👑 Hörmətli '+x.name+'!\n'+n.d+' '+bdMon[n.m-1]+' sizin xüsusi gününüzdür. Qadient ailəsi sizi ürəkdən təbrik edir, arzularınızın gerçək olmasını diləyir.\n🎉 Ad gününüz mübarək!';
     try{/* qeyd birinci yaradılır: oyunçu özü artıq almışsa bu addım uğursuz olur və hədiyyə təkrarlanmır */
@@ -318,17 +319,20 @@ async function bdSend(){const btn=$('bdSend'),{n,rows}=await bdFetchToday(),w=ro
 
 $('doBday').onclick=async()=>{const box=$('bdList');try{
   const [a,h]=await Promise.all([db.collection('birthdays').get(),db.collection('birthdayLog').orderBy('ts','desc').limit(100).get()]);
-  const t=new Date(Date.now()+4*3600000),dm=x=>String(x.d).padStart(2,'0')+'.'+String(x.m).padStart(2,'0'),all=a.docs.map(d=>d.data()).sort((x,y)=>x.m-y.m||x.d-y.d);
-  box.textContent='';
-  const td=all.filter(x=>x.d===bdToday().d&&x.m===bdToday().m);
-  if(td.length){const sb=el('button','🎁 Bugünkülərə təbrik göndər ('+td.length+')');sb.id='bdSend';sb.className='btn';sb.onclick=bdSend;box.appendChild(sb)}
-  const part=(title,rows)=>{box.appendChild(el('div',title,'font-weight:700;margin-top:12px'));if(!rows.length)box.appendChild(el('div','Yoxdur.'));rows.forEach(r=>box.appendChild(el('div',r,'padding:6px 0;border-top:1px solid var(--bd);white-space:pre-line')))};
-  const age=x=>t.getUTCFullYear()-x.y-((t.getUTCMonth()+1<x.m||(t.getUTCMonth()+1===x.m&&t.getUTCDate()<x.d))?1:0);
+  const t=bdToday(),dm=x=>String(x.d).padStart(2,'0')+'.'+String(x.m).padStart(2,'0'),all=a.docs.map(d=>d.data()).sort((x,y)=>x.m-y.m||x.d-y.d),sent=new Set(h.docs.map(d=>d.id));
+  const age=x=>t.y-x.y-((t.m<x.m||(t.m===x.m&&t.d<x.d))?1:0);
   const line=x=>dm(x)+(x.y?'.'+x.y:'')+' · '+x.name+' · '+x.id+(x.y?' · '+age(x)+' yaş':'');
-  part('🎉 Bu gün',all.filter(x=>x.d===t.getUTCDate()&&x.m===t.getUTCMonth()+1).map(line));
-  part('📅 Bütün ad günləri ('+all.length+')',all.map(line));
-  part('🎁 Göndərilən təbrik və hədiyyələr',h.docs.map(d=>{const x=d.data();return fmtT(x.ts)+' · '+x.name+' · '+x.id+' · +'+x.gift+' jeton\n'+x.text}));
+  const td=all.filter(x=>x.d===t.d&&x.m===t.m);box.textContent='';
+  const bar=el('div',null);bar.className='bdTabs';
+  [['today','🎉 Bu gün ('+td.length+')'],['all','📅 Hamısı ('+all.length+')'],['sent','🎁 Təbriklər ('+h.size+')']].forEach(([k,txt])=>{const b=el('button',txt);b.className='btn alt'+(bdTab===k?' on':'');b.onclick=()=>{bdTab=k;$('doBday').click()};bar.appendChild(b)});box.appendChild(bar);
+  const rows=(arr,fn)=>{if(!arr.length)box.appendChild(el('div','Yoxdur.','padding:10px 0'));arr.forEach(x=>box.appendChild(el('div',fn(x),'padding:8px 0;border-top:1px solid var(--bd);white-space:pre-line')))};
+  if(bdTab==='today'){const w=td.filter(x=>!sent.has(x.id+'_'+t.y));
+    if(w.length){const sb=el('button','🎁 Bugünkülərə təbrik göndər ('+w.length+')');sb.id='bdSend';sb.className='btn';sb.onclick=bdSend;box.appendChild(sb)}
+    rows(td,x=>(sent.has(x.id+'_'+t.y)?'✅ ':'⏳ ')+line(x))}
+  else if(bdTab==='all')rows(all,line);
+  else rows(h.docs.map(d=>d.data()),x=>fmtT(x.ts)+' · '+x.name+' · '+x.id+' · +'+x.gift+' jeton\n'+x.text);
 }catch(e){toast('Yüklənmədi: '+e.message)}};
+document.querySelector('[data-sec="sBday"]').addEventListener('click',()=>setTimeout(()=>{if(!$('sBday').classList.contains('hidden'))$('doBday').click()},30));
 
 /* Jurnal */
 $('doLog').onclick=async()=>{try{const sn=await db.collection('adminLog').orderBy('ts','desc').limit(30).get();const box=$('logList');box.textContent='';if(sn.empty){box.textContent='Jurnal boşdur.';return}sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const row=document.createElement('div');row.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';row.textContent=t+' · '+(x.type||'')+' · '+(x.target||'')+' · '+(x.detail||'');box.appendChild(row)})}catch(e){toast(e.message)}};
