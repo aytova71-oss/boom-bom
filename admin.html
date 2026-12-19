@@ -409,7 +409,7 @@ $('supEsc').onclick=async()=>{if(!supId)return;const reason=prompt('ADMIN paneli
     await db.collection('support').doc(supId).set({status:'Yönləndirildi',ts:TS()},{merge:true});await log('support',supId,'ADMIN-ə yönləndirildi: '+reason.slice(0,80));toast('Yönləndirildi')}catch(e){toast('Alınmadı: '+e.message)}};
 
 /* Statistika */
-const GAME_NAMES={"mine": "Mina Oyunu", "xox": "X-O", "c4": "Dörd Ardıcıl", "rps": "Daş, Kağız, Qayçı", "dama": "Dama", "hang": "Asılqan", "code": "Rəqəm Kodu / Şifrə Duelu", "sifre": "Şifrə Duelu (köhnə)", "dom": "Domino", "territory": "Ərazi müharibəsi", "kartduel": "Kart Dueli", "kt": "Bir-birimizi tanıyırıq (silinib)", "ot": "Ortaq cavab (silinib)", "speedtap": "Sürət yarışı (silinib)", "bomlogic": "Bomba ustası (silinib)", "wordle": "Söz Tap"};
+const GAME_NAMES={"mine": "Mina Oyunu", "xox": "X-O", "c4": "Dörd Ardıcıl", "rps": "Daş, Kağız, Qayçı", "dama": "ŞAŞKİ", "hang": "Asılqan", "code": "Rəqəm Kodu / Şifrə Duelu", "sifre": "Şifrə Duelu (köhnə)", "dom": "Domino", "territory": "Ərazi müharibəsi", "kartduel": "Kart Dueli", "kt": "Bir-birimizi tanıyırıq (silinib)", "ot": "Ortaq cavab (silinib)", "speedtap": "Sürət yarışı (silinib)", "bomlogic": "Bomba ustası (silinib)", "wordle": "Söz Tap"};
 $('doStat').onclick=async()=>{try{const box=$('statBox');box.textContent='Yüklənir...';
   const now=Date.now();
   const [all,day,live,gs]=await Promise.all([
