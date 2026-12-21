@@ -2746,6 +2746,7 @@ function fbInit(){
   try{
     fbApp=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
     fbAuth=firebase.auth();fbDb=firebase.firestore();fbReady=true;
+    (function(a){var first=new Promise(function(res){var off=a.onAuthStateChanged(function(){setTimeout(function(){off();},0);res();},function(){res();});});var anon=a.signInAnonymously.bind(a);a.signInAnonymously=function(){return first.then(function(){return a.currentUser?{user:a.currentUser}:anon();});};})(fbAuth);
     try{fbDb.settings({experimentalForceLongPolling:true,useFetchStreams:false,merge:true});}catch(x){}
     fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){return fbAuth.setPersistence(firebase.auth.Auth.Persistence.NONE).catch(function(){});}).then(function(){
       return BOM_WEB?fbAuth.getRedirectResult():null;
