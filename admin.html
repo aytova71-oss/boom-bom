@@ -48,7 +48,9 @@ header{justify-content:flex-start;border:0;gap:8px;padding:12px 0 4px}
 input,textarea,select{background:#080808!important}#toast{background:#1c1708}
 footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
 </style><style>
-html,body{touch-action:pan-x pan-y;overflow-x:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+html,body{height:auto!important;min-height:100%;overflow-y:visible!important;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+html{overflow-y:auto!important}
+#secBack{margin-bottom:10px}
 input,textarea,select{font-size:16px!important}
 #secBack{display:none}
 #panel.open #secBack{display:block}
@@ -67,6 +69,7 @@ input,textarea,select{font-size:16px!important}
   </div>
 
   <button type="button" class="btn alt" id="secBack">← Geri</button>
+<button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
     <button class="tile" data-sec="sCheck"><i>🔍</i><span>Oyunçunu yoxla</span></button>
     <button class="tile" data-sec="sAdm"><i>🛡️</i><span>Admin nişanı</span></button>
@@ -187,7 +190,6 @@ input,textarea,select{font-size:16px!important}
     <div id="pcBox" style="margin-top:10px"></div>
   </div>
 
-  <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
   <button class="btn alt" id="logout" style="margin-top:18px">Çıxış</button>
 </section>
 </main>
