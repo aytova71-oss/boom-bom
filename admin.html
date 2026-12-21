@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="az"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BOM BOM · Admin</title>
 <style>
 :root{color-scheme:dark;--bg:#07101f;--card:#0e1d33;--bd:#223a5c;--tx:#eaf2ff;--mu:#8fa6c8;--pr:#3eb5ff;--er:#ef4444}
@@ -47,7 +47,14 @@ header{justify-content:flex-start;border:0;gap:8px;padding:12px 0 4px}
 .btn{background:linear-gradient(#ffd45a,#e09c0c);color:#201500}.btn.alt{background:#141414;color:#fff}.btn.red{background:var(--er);color:#fff}
 input,textarea,select{background:#080808!important}#toast{background:#1c1708}
 footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
-</style></head>
+</style><style>
+html,body{touch-action:pan-x pan-y;overflow-x:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+input,textarea,select{font-size:16px!important}
+#secBack{display:none}
+#panel.open #secBack{display:block}
+#panel.open .grid,#panel.open #logout,#panel.open #doBackup{display:none}
+</style>
+</head>
 <body><main>
 <header><div class="logo"><b>👑</b><i>Q</i></div><div class="brand"><b>👑</b><h2>QADİENT</h2><strong>Admin</strong><em>Play discover enjoy</em></div><button type="button" id="bell" aria-label="Bildirişlər">🔔<span id="bellN" class="hidden">1</span></button></header>
 <small id="who"></small>
@@ -59,7 +66,8 @@ footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
     <input id="pid" maxlength="9" placeholder="Oyunçu ID: ABCD-1234" autocomplete="off">
   </div>
 
-  <div class="grid">
+  <button type="button" class="btn alt" id="secBack">← Geri</button>
+<div class="grid">
     <button class="tile" data-sec="sCheck"><i>🔍</i><span>Oyunçunu yoxla</span></button>
     <button class="tile" data-sec="sAdm"><i>🛡️</i><span>Admin nişanı</span></button>
     <button class="tile" data-sec="sMsg"><i>💬</i><span>Mesaj göndər</span></button>
@@ -179,6 +187,7 @@ footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
     <div id="pcBox" style="margin-top:10px"></div>
   </div>
 
+  <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
   <button class="btn alt" id="logout" style="margin-top:18px">Çıxış</button>
 </section>
 </main>
@@ -436,5 +445,40 @@ $('pcList').onclick=async()=>{try{const sn=await db.collection('promos').limit(5
     const m=document.createElement('div');m.className='muted';m.textContent='İstifadə: '+(x.used||0)+'/'+x.max+' · '+(x.exp?('bitir: '+new Date(x.exp).toLocaleDateString('az')):'limitsiz müddət');
     const b=document.createElement('button');b.className='btn alt';b.textContent='Sil';b.onclick=async()=>{if(!confirm(d.id+' silinsin?'))return;try{await d.ref.delete();row.remove();toast('Silindi')}catch(e){toast(e.message)}};
     row.append(t,m,b);box.appendChild(row)})}catch(e){toast(e.message)}};
+
+/* Seçilən bölmə tək görünür */
+(function(){
+  var cur='';
+  function close(){SECS.forEach(function(k){$(k).classList.add('hidden')});document.querySelectorAll('.tile').forEach(function(x){x.classList.remove('on')});}
+  function sync(){
+    var open=SECS.filter(function(k){return !$(k).classList.contains('hidden')});
+    var next=open.filter(function(k){return k!==cur})[0]||open[0]||'';
+    open.forEach(function(k){if(k!==next)$(k).classList.add('hidden')});
+    if(next===cur)return;
+    cur=next;$('panel').classList.toggle('open',!!cur);
+    $('pid').style.display=(!cur||['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
+  }
+  var mo=new MutationObserver(sync);
+  SECS.forEach(function(k){mo.observe($(k),{attributes:true,attributeFilter:['class']})});
+  $('secBack').onclick=close;
+  ['gesturestart','gesturechange'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
+})();
+
+/* Ehtiyat nüsxə */
+$('doBackup').onclick=async()=>{
+  const btn=$('doBackup');btn.disabled=true;toast('Yüklənir...');
+  try{
+    const out={date:new Date().toISOString()};
+    for(const c of ['users','playerOwners','wallets','publicProfiles','playerBadges','bans']){
+      const sn=await db.collection(c).get();out[c]={};sn.forEach(d=>{out[c][d.id]=d.data()});
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
+    a.download='backup-'+out.date.slice(0,16).replace(/[:T]/g,'-')+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    toast('Nüsxə hazırdır: '+Object.keys(out.users).length+' oyunçu');
+  }catch(e){toast('Alınmadı: '+e.message)}
+  btn.disabled=false;
+};
 </script>
 </body></html>
