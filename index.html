@@ -2663,6 +2663,7 @@ function fbSafeSnapshot(){
 }
 function fbSave(){
   if(!fbUser||!fbDb||fbApplying)return Promise.resolve();
+  if(!fbUser.isAnonymous&&fbRestored!==fbUser.uid)return Promise.resolve();
   if(fbSaving){fbSavePending=true;return Promise.resolve();}
   fbSaving=true;
   var body=fbSafeSnapshot(),coins=nn(ECO.tokens);
@@ -2672,6 +2673,7 @@ function fbSave(){
     .catch(function(e){console.warn('Firestore save:',e);toast('Bulud yaddaşına yazmaq alınmadı: '+(e.message||e.code||'naməlum xəta'),4500);})
     .then(function(){fbSaving=false;if(fbSavePending){fbSavePending=false;return fbSave();}});
 }
+var fbRestored='';
 function fbRestoreOrUpload(user){
   if(!user||!fbDb)return Promise.resolve();
   var ref=fbDb.collection('users').doc(user.uid);
@@ -2680,8 +2682,10 @@ function fbRestoreOrUpload(user){
     if(saved&&typeof saved==='object'){
       fbApplying=true;
       try{restoreB(saved);}finally{fbApplying=false;}
+      fbRestored=user.uid;
       return fbSave().then(function(){toast('☁️ Əvvəlki hesabın oyunları, profili və jetonları bərpa edildi.',4000,true);});
     }
+    fbRestored=user.uid;
     return fbSave().then(function(){toast('☁️ Bu hesab üçün ilk bulud yaddaşı yaradıldı.',3500,true);});
   }).catch(function(e){console.warn('Firestore read:',e);toast('Bulud yaddaşı oxunmadı: '+(e.message||e.code||'Firestore xətası'),5000);});
 }
