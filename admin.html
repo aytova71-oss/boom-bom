@@ -47,6 +47,15 @@ header{justify-content:flex-start;border:0;gap:8px;padding:12px 0 4px}
 .btn{background:linear-gradient(#ffd45a,#e09c0c);color:#201500}.btn.alt{background:#141414;color:#fff}.btn.red{background:var(--er);color:#fff}
 input,textarea,select{background:#080808!important}#toast{background:#1c1708}
 footer{text-align:center;color:#ddd;margin-top:14px;line-height:1.3}
+.fl{display:block;margin:16px 0 4px;font-size:13px;opacity:.75}
+select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--bd);color:var(--tx);font:inherit;margin:4px 0 12px}
+.r2{display:flex;gap:8px}.r2 .btn{flex:1;margin-top:6px}
+.sec .sub{opacity:.75;font-size:14px;line-height:1.4;margin-bottom:4px}
+.tcOut:not(:empty){margin-top:12px;padding:12px;border-radius:12px;background:#0b0b0b;border:1px solid var(--bd);line-height:1.5}
+.bl-h{display:flex;justify-content:space-between;align-items:center;margin:18px 0 4px;font-weight:700}
+.bl-h span{background:#1b1b1b;border:1px solid var(--bd);border-radius:20px;padding:2px 12px;font-size:13px}
+.bl-i{padding:9px 0;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:2px;word-break:break-word}
+.bl-i small{opacity:.7}
 </style><style>
 html,body{height:auto!important;min-height:100%;overflow-y:visible!important;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 html{overflow-y:auto!important}
@@ -71,6 +80,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sBl"><i>🏅</i><span>Nişan siyahısı</span></button>
     <button class="tile wide" data-sec="sTech"><i>⚙️</i><span>Texniki hesab</span></button>
     <button class="tile wide" data-sec="sFix"><i>🛠️</i><span>Oyunçu düzəlt</span></button>
     <button class="tile" data-sec="sCheck"><i>🔍</i><span>Oyunçunu yoxla</span></button>
@@ -90,13 +100,20 @@ input,textarea,select{font-size:16px!important}
   </div>
 
   <div id="sTech" class="sec hidden">
-    <h3>Texniki hesab təyin et</h3>
-    <div class="sub">Oyunçu ID-sini yuxarıdakı xanaya yaz. Ad, robot avatarı və texniki nişan birlikdə verilir.</div>
+    <h3>⚙️ Texniki hesab</h3>
+    <div class="sub">Oyunçu ID-sini yuxarıdakı xanaya yaz. Mövcud hesaba ad, robot avatarı və texniki nişan birlikdə verilir.</div>
+    <label class="fl" for="tcName">Qorunan ad</label>
     <select id="tcName"><option>QADİENT TECH</option><option>QADİENT DƏSTƏK</option></select>
-    <button class="btn" id="tcSet">Təyin et</button>
-    <button class="btn alt" id="tcDel">Geri al</button>
+    <div class="r2"><button class="btn" id="tcSet">Təyin et</button><button class="btn alt" id="tcDel">Geri al</button></div>
     <button class="btn alt" id="tcInfo">Vəziyyəti göstər</button>
-    <div id="tcOut" class="sub"></div>
+    <div id="tcOut" class="tcOut"></div>
+  </div>
+
+  <div id="sBl" class="sec hidden">
+    <h3>🏅 Nişan siyahısı</h3>
+    <div class="sub">Mavi tik, admin nişanı və texniki hesab: kimdə var, hansı ID-də, nə vaxt verilib.</div>
+    <button class="btn" id="blLoad">Siyahını yüklə</button>
+    <div id="blOut"></div>
   </div>
 
   <div id="sFix" class="sec hidden">
@@ -235,7 +252,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
+const SECS=['sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -279,7 +296,7 @@ async function setBadge(field,val,label){
   try{
     const own=await db.collection('playerOwners').doc(id).get();
     if(!own.exists){toast('Bu ID ilə oyunçu tapılmadı. ID-ni yoxla.');return}
-    await db.collection('playerBadges').doc(id).set({[field]:val,by:admin.uid,ts:TS()},{merge:true});
+    await db.collection('playerBadges').doc(id).set({[field]:val,[field+'At']:val?TS():null,by:admin.uid,ts:TS()},{merge:true});
     await log('badge',id,field+'='+val);
     toast(label+(val?' verildi':' götürüldü'));
   }catch(e){toast('Alınmadı: '+e.message)}
@@ -518,7 +535,7 @@ $('fxHist').onclick=async()=>{const id=getId();if(!id)return;try{const sn=await 
   sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const r=document.createElement('div');r.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';r.textContent=t+' · səviyyə '+x.lv+' · XP '+x.xp+' · jeton '+x.tk;box.appendChild(r)})}catch(er){toast('Alınmadı: '+er.message)}};
 
 /* Texniki hesab */
-$('tcInfo').onclick=async()=>{const id=getId();if(!id)return;try{const b=await db.collection('playerBadges').doc(id).get(),d=b.exists?b.data():{};$('tcOut').textContent=d.tech===true?'Aktivdir: '+d.techName+' · əvvəlki ad: '+((d.techPrev&&d.techPrev.n)||'?'):'Texniki hesab deyil.';}catch(e){toast('Alınmadı: '+e.message)}};
+$('tcInfo').onclick=async()=>{const id=getId();if(!id)return;try{const b=await db.collection('playerBadges').doc(id).get(),d=b.exists?b.data():{};$('tcOut').textContent=d.tech===true?'Aktivdir: '+d.techName+'\nƏvvəlki ad: '+((d.techPrev&&d.techPrev.n)||'?')+'\nVerilib: '+fmtD(d.techTs):'Bu hesab texniki hesab deyil.';$('tcOut').style.whiteSpace='pre-line';}catch(e){toast('Alınmadı: '+e.message)}};
 $('tcSet').onclick=async()=>{const id=getId();if(!id)return;const nm=$('tcName').value;
   try{const bref=db.collection('playerBadges').doc(id);
     const [b,p,hold]=await Promise.all([bref.get(),db.collection('publicProfiles').doc(id).get(),db.collection('playerBadges').where('techName','==',nm).where('tech','==',true).get()]);
@@ -543,5 +560,21 @@ $('tcDel').onclick=async()=>{const id=getId();if(!id)return;
     batch.set(db.collection('adminLog').doc(),{type:'tech-revoke',target:id,detail:d.techName+' geri alındı',uid:admin.uid,ts:TS()});
     await batch.commit();toast('Geri alındı');$('tcInfo').click();
   }catch(e){toast('Alınmadı: '+e.message)}};
+
+/* Nişan siyahısı */
+function fmtD(t){if(!t)return'—';const d=t.toDate?t.toDate():new Date(isNaN(+t)?t:+t);if(isNaN(d))return'—';const p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' · '+p(d.getHours())+':'+p(d.getMinutes())}
+$('blLoad').onclick=async()=>{const box=$('blOut');box.textContent='Yüklənir…';
+  try{const [bs,lg]=await Promise.all([db.collection('playerBadges').get(),db.collection('adminLog').orderBy('ts','desc').limit(1000).get().catch(()=>null)]);
+    const logT={};if(lg)lg.forEach(d=>{const x=d.data(),m=/^(\w+)=true$/.exec(x.detail||'');if(x.type==='badge'&&m&&!logT[x.target+'|'+m[1]])logT[x.target+'|'+m[1]]=x.ts});
+    const G={verified:[],admin:[],tech:[]};
+    bs.forEach(d=>{const x=d.data();Object.keys(G).forEach(f=>{if(x[f]===true)G[f].push({id:d.id,ts:f==='tech'?x.techTs:(x[f+'At']||logT[d.id+'|'+f]||null)})})});
+    const ids=[...new Set([].concat(G.verified,G.admin,G.tech).map(r=>r.id))],nm={};
+    await Promise.all(ids.map(id=>db.collection('publicProfiles').doc(id).get().then(p=>{nm[id]=p.exists?(p.data().n||'?'):'?'}).catch(()=>{nm[id]='?'})));
+    box.textContent='';
+    [['verified','✔️ Mavi tik'],['admin','🛡️ Admin nişanı'],['tech','⚙️ Texniki hesab']].forEach(([f,t])=>{
+      const h=document.createElement('div');h.className='bl-h';const a=document.createElement('b');a.textContent=t;const c=document.createElement('span');c.textContent=G[f].length+' nəfər';h.append(a,c);box.appendChild(h);
+      if(!G[f].length){const e=document.createElement('div');e.className='bl-i';e.textContent='Yoxdur';box.appendChild(e)}
+      G[f].forEach(r=>{const row=document.createElement('div');row.className='bl-i';const n=document.createElement('b');n.textContent=nm[r.id];const sm=document.createElement('small');sm.textContent=r.id+' · verilib: '+fmtD(r.ts);row.append(n,sm);box.appendChild(row)})});
+  }catch(e){box.textContent='';toast('Alınmadı: '+e.message)}};
 </script>
 </body></html>
