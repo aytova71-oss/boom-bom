@@ -1931,7 +1931,7 @@ function fprofView(){var f=frFind(C.fpid);if(!f){C.view='friends';return friends
   var act=function(at,ic,t){return'<button type="button" '+at+'><i>'+ic+'</i>'+t+'</button>';};
   return'<div class="np">'+npBar('Dost profili','data-fr="chat:'+f.id+'"',f.id)+
   '<div class="np-top"><span class="av xl fr-'+fkOk(f.fr,f.id)+'">'+avBig(f.av,f.ph,f.id)+'</span>'+bomBadgeParts(f.id).adm+'</div>'+
-  '<div class="np-name">'+esc(f.n)+bomBadgeParts(f.id).tickA+'</div>'+bomBadgeParts(f.id).lbl+bomLikeLine(f.id)+
+  '<div class="np-name">'+esc(f.n)+bomBadgeParts(f.id).tickV+'</div>'+bomBadgeParts(f.id).lbl+bomLikeLine(f.id)+
   '<div class="np-p">'+(on?'<div>🟢 Onlayn</div>':(bomSeenLine(f.id)||'<div>⚪ Oflayn</div>'))+'</div>'+
   '<div class="np-p">'+(gdSym(f.gd)?'<div>'+gdSym(f.gd)+' '+(f.gd==='m'?'Kişi':'Qadın')+'</div>':'')+bdAgeOf(f.id)+'<div>🆔 '+esc(f.id)+'</div><div>⭐ Lv.'+lv+'</div></div>'+
   (f.bio?'<div class="profile-bio">“'+esc(f.bio)+'”</div>':'')+(Array.isArray(f.showcase)&&f.showcase.length?'<div class="achievement-grid">'+f.showcase.slice(0,3).map(function(a){return '<div class="achievement unlocked"><span>'+esc(a.e||'🏆')+'</span><b>'+esc(a.t||'Nailiyyət')+'</b></div>';}).join('')+'</div>':'')+
@@ -2395,7 +2395,7 @@ function accView(){
     gs=(gsel==='male'||gsel==='female')?(gsel==='male'?'♂':'♀'):'—';
   return bomEyeTop(topBar('👤 Profil',false,true))+
   '<div class="pf-hero" style="--pfbg:'+esc(profile.bg||'#241b46')+'"><div class="pf-av"><span class="av xl fr-'+fkMe()+'">'+avHtml(profile.avatar,profile.photo)+'</span>'+'</div>'+
-  '<div class="pf-info"><div class="pf-name">'+myNameNB()+bp.tickA+'</div>'+bp.lbl+'<div class="pf-lv">Lv.'+lv+' • '+esc(ECO.selectedTitle||titleOf(lv))+'</div><div class="pf-xp"><i style="width:'+pc+'%"></i><b>'+cur+'/'+span+'</b></div><div class="pf-id">🆔 '+esc(id)+' <button class="btn ghost sm" data-adm="cpid" type="button">Kopyala</button></div></div>'+bp.adm+'</div>'+
+  '<div class="pf-info"><div class="pf-name">'+myNameNB()+bp.tickV+'</div>'+bp.lbl+'<div class="pf-lv">Lv.'+lv+' • '+esc(ECO.selectedTitle||titleOf(lv))+'</div><div class="pf-xp"><i style="width:'+pc+'%"></i><b>'+cur+'/'+span+'</b></div><div class="pf-id">🆔 '+esc(id)+' <button class="btn ghost sm" data-adm="cpid" type="button">Kopyala</button></div></div>'+bp.adm+'</div>'+
   '<div class="pf-card pf-bio"><span class="pf-ic">🪶</span><div class="pf-bt">'+(profile.bio?esc(profile.bio):'<i>Haqqımda yazın…</i>')+'</div><button class="btn ghost sm pf-ed" id="btn-open-profile" type="button" aria-label="Profili dəyiş">✏️</button><small class="pf-cnt">'+(profile.bio?profile.bio.length:0)+' / 100</small></div>'+
   popCardHtml()+
   '<div class="pf-card pf-row3"><div data-bom-plikes style="cursor:pointer"><b>❤️</b><span>'+(lk.n||0)+'</span></div><div><b>⭐</b><span>'+bomPop(lk)+'</span></div><div><b>'+gs+'</b><span>'+(gsel==='male'?'Kişi':gsel==='female'?'Qadın':'Seçilməyib')+'</span></div></div>'+
@@ -6737,7 +6737,7 @@ function sprofView(){
   if(d.miss)return top+'<div class="eco" style="text-align:center;align-items:center"><div style="font-size:40px">🔎</div><b>Oyunçu tapılmadı</b><small>ID: '+esc(d.id)+'<br>ID-ni yoxla. Oyunçu oyunun yeni versiyasını hələ açmamış ola bilər.</small></div><button class="btn ghost" type="button" data-bom-sp="force">➕ Yenə də dostluq istəyi göndər</button>';
   bomRecordView(d.id);var sent=frSentHas(d.id),isF=!!frFind(d.id);
   var btn=isF?'<button class="btn" type="button" data-fr="prof:'+d.id+'">👤 Profilə bax</button>':sent?'<button class="btn ghost" type="button" disabled>⏳ İstək göndərilib</button>':d.nr?'<button class="btn ghost" type="button" disabled>Bu oyunçu istək qəbul etmir</button>':'<button class="btn" type="button" data-bom-sp="req">➕ Dostluq at</button>';
-  return'<div class="np">'+npBar('Oyunçu profili','data-bom-sp="back"',d.id)+'<div class="np-top"><span class="av xl fr-'+fkOk(d.fr,d.id)+'">'+avBig(d.av,'',d.id)+'</span>'+bomBadgeParts(d.id).adm+'</div><div class="np-name"><b class="ns-'+nk(d.ns)+'">'+esc(d.n)+'</b>'+bomBadgeParts(d.id).tickA+'</div>'+bomBadgeParts(d.id).lbl+bomLikeLine(d.id)+'<div class="np-p">'+(bomSeenLineD(d)||'<div>⚪ Oflayn</div>')+'</div><div class="np-p">'+(gdSym(d.gd)?'<div>'+gdSym(d.gd)+' '+(d.gd==='m'?'Kişi':'Qadın')+'</div>':'')+bdAgeOf(d.id)+'<div>🆔 '+esc(d.id)+'</div><div>⭐ Lv.'+d.lv+'</div></div>'+(d.bio?'<div class="profile-bio">“'+esc(d.bio)+'”</div>':'')+'<div class="fig" style="margin:10px 0">'+btn+'</div></div>';
+  return'<div class="np">'+npBar('Oyunçu profili','data-bom-sp="back"',d.id)+'<div class="np-top"><span class="av xl fr-'+fkOk(d.fr,d.id)+'">'+avBig(d.av,'',d.id)+'</span>'+bomBadgeParts(d.id).adm+'</div><div class="np-name"><b class="ns-'+nk(d.ns)+'">'+esc(d.n)+'</b>'+bomBadgeParts(d.id).tickV+'</div>'+bomBadgeParts(d.id).lbl+bomLikeLine(d.id)+'<div class="np-p">'+(bomSeenLineD(d)||'<div>⚪ Oflayn</div>')+'</div><div class="np-p">'+(gdSym(d.gd)?'<div>'+gdSym(d.gd)+' '+(d.gd==='m'?'Kişi':'Qadın')+'</div>':'')+bdAgeOf(d.id)+'<div>🆔 '+esc(d.id)+'</div><div>⭐ Lv.'+d.lv+'</div></div>'+(d.bio?'<div class="profile-bio">“'+esc(d.bio)+'”</div>':'')+'<div class="fig" style="margin:10px 0">'+btn+'</div></div>';
 }
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bom-sp]');if(!b)return;e.stopPropagation();e.preventDefault();var a=b.getAttribute('data-bom-sp'),d=C.sprof;
   if(a==='back'){C.view='friends';C.fradd=true;render();return;}
@@ -6747,7 +6747,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 
 /* ===== Nişan yerləşməsi + profilə baxış sayğacı ===== */
 function avBig(a,ph,id){if(id&&BADGE_CACHE[id]&&BADGE_CACHE[id].tech)a='QT';return a==='QT'?avHtml('QT'):(ph?avHtml(a,ph):esc(a||'👤'));}
-function bomBadgeParts(id){badgeHTML({id:id});var b=BADGE_CACHE[id]||{},tb=b.tech?'<span class="tech-bdg" title="Texniki Hesab"><img src="'+TECH_BD+'" alt=""></span>':'';return{tickA:(b.verified?'<span class="player-verified-tick" title="Təsdiqlənmiş oyunçu" style="margin:0 0 0 6px">✓</span>':'')+tb,tick:b.verified?'<span class="player-verified-tick" title="Təsdiqlənmiş oyunçu" style="margin:0 6px 0 0">✓</span>':'',adm:b.admin?'<div class="pf-emb">'+admEm('')+'</div>':(b.tech?'<div class="pf-emb"><img class="tech-emb" src="'+TECH_BD+'" alt="Texniki Hesab"></div>':''),lbl:b.tech?'<div class="tech-lbl"><img src="'+TECH_BD+'" alt=""><span>Texniki Hesab</span></div>':''};}
+function bomBadgeParts(id){badgeHTML({id:id});var b=BADGE_CACHE[id]||{},tb=b.tech?'<span class="tech-bdg" title="Texniki Hesab"><img src="'+TECH_BD+'" alt=""></span>':'';return{tickV:b.verified?'<span class="player-verified-tick" title="Təsdiqlənmiş oyunçu" style="margin:0 0 0 6px">✓</span>':'',tickA:(b.verified?'<span class="player-verified-tick" title="Təsdiqlənmiş oyunçu" style="margin:0 0 0 6px">✓</span>':'')+tb,tick:b.verified?'<span class="player-verified-tick" title="Təsdiqlənmiş oyunçu" style="margin:0 6px 0 0">✓</span>':'',adm:b.admin?'<div class="pf-emb">'+admEm('')+'</div>':'',lbl:b.tech?'<div class="tech-lbl"><img src="'+TECH_BD+'" alt=""><span>Texniki Hesab</span></div>':''};}
 var BVW={last:{},list:[],unsub:null,err:0};
 function bomRecordView(tid){
   if(ECO.hv)return;
@@ -11161,10 +11161,12 @@ html body.hasnav{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))!imp
 html body.hasnav #app.app:not(:has(.wa)){padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
 </style>
 <style id="tech-css">.tech-bdg{display:inline-block;margin-left:.3em;vertical-align:middle;line-height:0}.tech-bdg img{width:1.25em;height:1.25em;border-radius:50%;display:block}
-.tech-lbl{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:90%;margin:8px auto 4px;padding:5px 14px 5px 8px;border:1px solid #6b6b6b;border-radius:999px;font-weight:700;font-size:14px;line-height:1;color:inherit}
-.pf-info .tech-lbl{margin:6px 0 2px;justify-content:flex-start}
-.tech-lbl img{width:22px;height:22px;border-radius:50%;display:block}
-.tech-emb{width:84px;height:84px;border-radius:50%;display:block}
+.tech-lbl{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:78%;margin:12px auto 8px;padding:6px 20px 6px 8px;border:2px solid rgba(255,255,255,.8);border-radius:999px;background:rgba(255,255,255,.06);font-style:italic;font-weight:700;font-size:15px;line-height:1;color:inherit}
+.tech-lbl:before,.tech-lbl:after{content:"";position:absolute;top:calc(50% - 4px);width:34px;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85));box-shadow:0 7px 0 rgba(255,255,255,.45)}
+.tech-lbl:before{left:-44px}.tech-lbl:after{right:-44px;transform:scaleX(-1)}
+.tech-lbl img{width:26px;height:26px;border-radius:50%;display:block}
+.pf-info .tech-lbl{margin:8px 0 2px;justify-content:flex-start}
+.pf-info .tech-lbl:before,.pf-info .tech-lbl:after{display:none}
 </style>
 <script>setTimeout(function(){try{if(typeof badgeHTML==="function"&&ECO&&ECO.id)badgeHTML({id:ECO.id});}catch(e){}},5000);</script>
 </body>
