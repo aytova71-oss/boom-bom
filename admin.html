@@ -71,6 +71,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sFix"><i>🛠️</i><span>Oyunçu düzəlt</span></button>
     <button class="tile" data-sec="sCheck"><i>🔍</i><span>Oyunçunu yoxla</span></button>
     <button class="tile" data-sec="sAdm"><i>🛡️</i><span>Admin nişanı</span></button>
     <button class="tile" data-sec="sMsg"><i>💬</i><span>Mesaj göndər</span></button>
@@ -85,6 +86,16 @@ input,textarea,select{font-size:16px!important}
     <button class="tile" data-sec="sPromo"><i>🎟️</i><span>Promo kodlar</span></button>
     <button class="tile wide" data-sec="sTick"><i>✅</i><span>Mavi tik</span></button>
     <button class="tile wide" data-sec="sBday"><i>🎂</i><span>Ad günləri</span></button>
+  </div>
+
+  <div id="sFix" class="sec hidden">
+    <h3>Oyunçu düzəlt</h3>
+    <button class="btn" id="fxLoad">Məlumatı göstər</button>
+    <div id="fxInfo" class="sub"></div>
+    <input id="fxXp" type="number" inputmode="numeric" placeholder="Yeni XP (məs. 3600)">
+    <button class="btn" id="fxSave">XP-ni dəyiş</button>
+    <button class="btn alt" id="fxHist">Səviyyə tarixçəsi</button>
+    <div id="fxList"></div>
   </div>
 
   <div id="sCheck" class="sec hidden">
@@ -213,7 +224,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
+const SECS=['sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -458,7 +469,7 @@ $('pcList').onclick=async()=>{try{const sn=await db.collection('promos').limit(5
     open.forEach(function(k){if(k!==next)$(k).classList.add('hidden')});
     if(next===cur)return;
     cur=next;$('panel').classList.toggle('open',!!cur);
-    $('pid').style.display=(!cur||['sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
+    $('pid').style.display=(!cur||['sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
   }
   var mo=new MutationObserver(sync);
   SECS.forEach(function(k){mo.observe($(k),{attributes:true,attributeFilter:['class']})});
@@ -482,5 +493,17 @@ $('doBackup').onclick=async()=>{
   }catch(e){toast('Alınmadı: '+e.message)}
   btn.disabled=false;
 };
+
+/* Oyunçu düzəlt */
+const lvOfXp=x=>{let l=1;while(x>=15*(l+1)*l&&l<100)l++;return l};
+async function fxUser(id){const o=await db.collection('playerOwners').doc(id).get();if(!o.exists){toast('ID tapılmadı');return null}return o.data().uid}
+$('fxLoad').onclick=async()=>{const id=getId();if(!id)return;try{const uid=await fxUser(id);if(!uid)return;const u=await db.collection('users').doc(uid).get();const e=((u.data()||{}).data||{}).eco||{};const xp=e.xp||0;
+  $('fxInfo').textContent='uid: '+uid+' · XP: '+xp+' · Səviyyə: '+lvOfXp(xp)+' · Jeton: '+(e.tokens==null?'?':e.tokens);}catch(er){toast('Alınmadı: '+er.message)}};
+$('fxSave').onclick=async()=>{const id=getId();if(!id)return;const n=parseInt($('fxXp').value,10);if(!(n>=0&&n<=2000000)){toast('XP düzgün deyil');return}
+  if(!confirm('XP '+n+' (səviyyə '+lvOfXp(n)+') yazılsın?'))return;
+  try{const uid=await fxUser(id);if(!uid)return;const ref=db.collection('users').doc(uid);const u=await ref.get();const old=(((u.data()||{}).data||{}).eco||{}).xp||0;
+   await ref.update({'data.eco.xp':n});await log('xp-fix',id,old+' → '+n);toast('Yazıldı: '+old+' → '+n);$('fxLoad').click();}catch(er){toast('Alınmadı: '+er.message)}};
+$('fxHist').onclick=async()=>{const id=getId();if(!id)return;try{const sn=await db.collection('xpLog').doc(id).collection('items').orderBy('ts','desc').limit(30).get();const box=$('fxList');box.textContent='';if(sn.empty){box.textContent='Qeyd yoxdur (yeni oyun versiyası səviyyə qalxdıqca yazacaq).';return}
+  sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const r=document.createElement('div');r.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';r.textContent=t+' · səviyyə '+x.lv+' · XP '+x.xp+' · jeton '+x.tk;box.appendChild(r)})}catch(er){toast('Alınmadı: '+er.message)}};
 </script>
 </body></html>
