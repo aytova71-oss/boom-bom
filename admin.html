@@ -71,6 +71,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sTech"><i>⚙️</i><span>Texniki hesab</span></button>
     <button class="tile wide" data-sec="sFix"><i>🛠️</i><span>Oyunçu düzəlt</span></button>
     <button class="tile" data-sec="sCheck"><i>🔍</i><span>Oyunçunu yoxla</span></button>
     <button class="tile" data-sec="sAdm"><i>🛡️</i><span>Admin nişanı</span></button>
@@ -86,6 +87,16 @@ input,textarea,select{font-size:16px!important}
     <button class="tile" data-sec="sPromo"><i>🎟️</i><span>Promo kodlar</span></button>
     <button class="tile wide" data-sec="sTick"><i>✅</i><span>Mavi tik</span></button>
     <button class="tile wide" data-sec="sBday"><i>🎂</i><span>Ad günləri</span></button>
+  </div>
+
+  <div id="sTech" class="sec hidden">
+    <h3>Texniki hesab təyin et</h3>
+    <div class="sub">Oyunçu ID-sini yuxarıdakı xanaya yaz. Ad, robot avatarı və texniki nişan birlikdə verilir.</div>
+    <select id="tcName"><option>QADİENT TECH</option><option>QADİENT DƏSTƏK</option></select>
+    <button class="btn" id="tcSet">Təyin et</button>
+    <button class="btn alt" id="tcDel">Geri al</button>
+    <button class="btn alt" id="tcInfo">Vəziyyəti göstər</button>
+    <div id="tcOut" class="sub"></div>
   </div>
 
   <div id="sFix" class="sec hidden">
@@ -224,7 +235,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
+const SECS=['sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -469,7 +480,7 @@ $('pcList').onclick=async()=>{try{const sn=await db.collection('promos').limit(5
     open.forEach(function(k){if(k!==next)$(k).classList.add('hidden')});
     if(next===cur)return;
     cur=next;$('panel').classList.toggle('open',!!cur);
-    $('pid').style.display=(!cur||['sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
+    $('pid').style.display=(!cur||['sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
   }
   var mo=new MutationObserver(sync);
   SECS.forEach(function(k){mo.observe($(k),{attributes:true,attributeFilter:['class']})});
@@ -505,5 +516,32 @@ $('fxSave').onclick=async()=>{const id=getId();if(!id)return;const n=parseInt($(
    await ref.update({'data.eco.xp':n});await log('xp-fix',id,old+' → '+n);toast('Yazıldı: '+old+' → '+n);$('fxLoad').click();}catch(er){toast('Alınmadı: '+er.message)}};
 $('fxHist').onclick=async()=>{const id=getId();if(!id)return;try{const sn=await db.collection('xpLog').doc(id).collection('items').orderBy('ts','desc').limit(30).get();const box=$('fxList');box.textContent='';if(sn.empty){box.textContent='Qeyd yoxdur (yeni oyun versiyası səviyyə qalxdıqca yazacaq).';return}
   sn.docs.forEach(d=>{const x=d.data(),t=x.ts&&x.ts.toDate?x.ts.toDate().toLocaleString('az'):'';const r=document.createElement('div');r.style.cssText='padding:7px 0;border-top:1px solid var(--bd)';r.textContent=t+' · səviyyə '+x.lv+' · XP '+x.xp+' · jeton '+x.tk;box.appendChild(r)})}catch(er){toast('Alınmadı: '+er.message)}};
+
+/* Texniki hesab */
+$('tcInfo').onclick=async()=>{const id=getId();if(!id)return;try{const b=await db.collection('playerBadges').doc(id).get(),d=b.exists?b.data():{};$('tcOut').textContent=d.tech===true?'Aktivdir: '+d.techName+' · əvvəlki ad: '+((d.techPrev&&d.techPrev.n)||'?'):'Texniki hesab deyil.';}catch(e){toast('Alınmadı: '+e.message)}};
+$('tcSet').onclick=async()=>{const id=getId();if(!id)return;const nm=$('tcName').value;
+  try{const bref=db.collection('playerBadges').doc(id);
+    const [b,p,hold]=await Promise.all([bref.get(),db.collection('publicProfiles').doc(id).get(),db.collection('playerBadges').where('techName','==',nm).where('tech','==',true).get()]);
+    const bd=b.exists?b.data():{};
+    if(bd.tech===true&&bd.techName===nm){toast('Artıq təyin olunub');return}
+    const moved=hold.docs.filter(d=>d.id!==id).map(d=>d.id);
+    if(!confirm(nm+' → '+id+' təyin edilsin?'+(moved.length?'\n\nDiqqət: '+moved.join(', ')+' hesabından alınacaq.':'')))return;
+    const prev=(bd.tech===true&&bd.techPrev)?bd.techPrev:{n:(p.exists&&p.data().n)||'Oyunçu',av:(p.exists&&p.data().av)||''};
+    const batch=db.batch(),now=String(Date.now());
+    hold.forEach(d=>{if(d.id===id)return;batch.set(d.ref,{tech:false,techName:'',techRestore:d.data().techPrev||{n:'Oyunçu',av:''},techTs:now},{merge:true});
+      batch.set(db.collection('adminLog').doc(),{type:'tech-release',target:d.id,detail:nm+' azad edildi (→ '+id+')',uid:admin.uid,ts:TS()});});
+    batch.set(bref,{tech:true,techName:nm,techPrev:prev,techRestore:null,techTs:now},{merge:true});
+    batch.set(db.collection('adminLog').doc(),{type:'tech-set',target:id,detail:nm+' (əvvəlki ad: '+prev.n+')',uid:admin.uid,ts:TS()});
+    await batch.commit();toast('Təyin olundu: '+nm);$('tcInfo').click();
+  }catch(e){toast('Alınmadı: '+e.message)}};
+$('tcDel').onclick=async()=>{const id=getId();if(!id)return;
+  try{const bref=db.collection('playerBadges').doc(id),b=await bref.get(),d=b.exists?b.data():{};
+    if(d.tech!==true){toast('Bu hesabda texniki status yoxdur');return}
+    if(!confirm(id+' hesabından '+d.techName+' statusu geri alınsın?'))return;
+    const batch=db.batch();
+    batch.set(bref,{tech:false,techName:'',techRestore:d.techPrev||{n:'Oyunçu',av:''},techTs:String(Date.now())},{merge:true});
+    batch.set(db.collection('adminLog').doc(),{type:'tech-revoke',target:id,detail:d.techName+' geri alındı',uid:admin.uid,ts:TS()});
+    await batch.commit();toast('Geri alındı');$('tcInfo').click();
+  }catch(e){toast('Alınmadı: '+e.message)}};
 </script>
 </body></html>
