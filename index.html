@@ -2046,7 +2046,9 @@ function titleOf(l){return TITLES[Math.min(TITLES.length-1,Math.floor((l-1)/10))
 var LVM={10:['cup',300],20:['gem',600],30:['wolf',1000],40:['eagle',1500],50:['car',2500],60:['lion',3500],70:['yacht',5000],80:['jet',7000],90:['dragon',10000],100:['castle',20000]};
 var SG=['rose','tea','choc','box','crown','gem'];
 function lvReward(l){var m=LVM[l];if(m)return{t:m[1],g:m[0]};if(l%4!==1)return{t:0,g:null};return{t:20+5*l,g:SG[((l-1)/4)%SG.length]};}
-function addXp(x,t){var o=lvOf(ECO.xp);ECO.xp+=x;ECO.tokens+=t;var n=lvOf(ECO.xp);for(var l=o+1;l<=n;l++){var r=lvReward(l);ECO.tokens+=r.t;if(r.g)ECO.inv[r.g]=(ECO.inv[r.g]||0)+1;}saveEco();return{up:n>o,lv:n};}
+function addXp(x,t){var o=lvOf(ECO.xp);ECO.xp+=x;ECO.tokens+=t;var n=lvOf(ECO.xp);for(var l=o+1;l<=n;l++){var r=lvReward(l);ECO.tokens+=r.t;if(r.g)ECO.inv[r.g]=(ECO.inv[r.g]||0)+1;}saveEco();
+  if(n>o){try{if(typeof fbUser!=='undefined'&&fbUser&&fbDb&&ECO.id)fbDb.collection('xpLog').doc(ECO.id).collection('items').add({lv:n,xp:ECO.xp,tk:ECO.tokens,ts:firebase.firestore.FieldValue.serverTimestamp()}).catch(function(){});}catch(e){}}
+  return{up:n>o,lv:n};}
 var PACKS=[{id:'p1',t:500,b:0,pr:1},{id:'p2',t:2750,b:250,pr:5},{id:'p3',t:6000,b:1000,pr:10},{id:'p4',t:16000,b:3500,pr:25},{id:'p5',t:35000,b:10000,pr:50},{id:'p6',t:75000,b:25000,pr:100},{id:'p7',t:200000,b:75000,pr:250}];
 var RANKS=[[1,'Yeni'],[10,'Bürünc'],[25,'Gümüş'],[50,'Qızıl'],[100,'Platin'],[250,'Almaz'],[500,'Master'],[1000,'Əfsanə']];
 function gk(id){return id==='dom4'?'dom':id==='sifre'?'code':id==='connect4'?'c4':id;}
