@@ -80,6 +80,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sAct"><i>📈</i><span>Oyunçu fəaliyyəti</span></button>
     <button class="tile wide" data-sec="sBl"><i>🏅</i><span>Nişan siyahısı</span></button>
     <button class="tile wide" data-sec="sTech"><i>⚙️</i><span>Texniki hesab</span></button>
     <button class="tile wide" data-sec="sFix"><i>🛠️</i><span>Oyunçu düzəlt</span></button>
@@ -114,6 +115,16 @@ input,textarea,select{font-size:16px!important}
     <div class="sub">Mavi tik, admin nişanı və texniki hesab: kimdə var, hansı ID-də, nə vaxt verilib.</div>
     <button class="btn" id="blLoad">Siyahını yüklə</button>
     <div id="blOut"></div>
+  </div>
+
+  <div id="sAct" class="sec hidden">
+    <h3>📈 Oyunçu fəaliyyəti və statistika</h3>
+    <div class="sub">Oyunçu ID-sini yuxarıdakı xanaya yaz. Tarix və oyun filtri istəyə bağlıdır.</div>
+    <label class="fl">Başlanğıc tarix</label><input type="date" id="acFrom">
+    <label class="fl">Son tarix</label><input type="date" id="acTo">
+    <label class="fl">Oyun</label><select id="acGame"><option value="">Hamısı</option></select>
+    <button class="btn" id="acLoad">Göstər</button>
+    <div id="acOut"></div>
   </div>
 
   <div id="sFix" class="sec hidden">
@@ -252,7 +263,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
+const SECS=['sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -497,7 +508,7 @@ $('pcList').onclick=async()=>{try{const sn=await db.collection('promos').limit(5
     open.forEach(function(k){if(k!==next)$(k).classList.add('hidden')});
     if(next===cur)return;
     cur=next;$('panel').classList.toggle('open',!!cur);
-    $('pid').style.display=(!cur||['sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
+    $('pid').style.display=(!cur||['sAct','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan'].indexOf(cur)>-1)?'':'none';window.scrollTo(0,0);
   }
   var mo=new MutationObserver(sync);
   SECS.forEach(function(k){mo.observe($(k),{attributes:true,attributeFilter:['class']})});
@@ -576,5 +587,24 @@ $('blLoad').onclick=async()=>{const box=$('blOut');box.textContent='Yüklənir�
       if(!G[f].length){const e=document.createElement('div');e.className='bl-i';e.textContent='Yoxdur';box.appendChild(e)}
       G[f].forEach(r=>{const row=document.createElement('div');row.className='bl-i';const n=document.createElement('b');n.textContent=nm[r.id];const sm=document.createElement('small');sm.textContent=r.id+' · verilib: '+fmtD(r.ts);row.append(n,sm);box.appendChild(row)})});
   }catch(e){box.textContent='';toast('Alınmadı: '+e.message)}};
+/* Oyunçu fəaliyyəti və statistika */
+const acD=t=>t&&t.toDate?t.toDate().toLocaleString('az'):'—',acT=s=>{s=Math.round(s||0);return (s>=3600?Math.floor(s/3600)+' s ':'')+Math.floor(s%3600/60)+' dəq '+(s%60)+' san'};
+const acBox=(box,title,head,rows)=>{const h=document.createElement('div');h.className='bl-h';h.textContent=title;box.appendChild(h);const w=document.createElement('div');w.style.overflowX='auto';const t=document.createElement('table');t.style.cssText='width:100%;border-collapse:collapse;font-size:12px';[head,...rows].forEach((r,i)=>{if(!r)return;const tr=document.createElement('tr');r.forEach(v=>{const c=document.createElement(i?'td':'th');c.textContent=v;c.style.cssText='border-top:1px solid var(--bd);padding:5px 4px;text-align:left';tr.appendChild(c)});t.appendChild(tr)});w.appendChild(t);box.appendChild(w)};
+$('acLoad').onclick=async()=>{const id=getId();if(!id)return;const box=$('acOut');box.textContent='Yüklənir…';
+ try{const ref=db.collection('activity').doc(id),from=$('acFrom').value,to=$('acTo').value,gf=$('acGame').value;
+  let q=ref.collection('sessions').orderBy('in','desc');if(from)q=q.where('in','>=',new Date(from+'T00:00:00'));if(to)q=q.where('in','<=',new Date(to+'T23:59:59'));
+  const [a,p,sn]=await Promise.all([ref.get(),db.collection('publicProfiles').doc(id).get(),q.limit(300).get()]);box.textContent='';
+  if(!a.exists){box.textContent='Bu ID üzrə fəaliyyət qeydi yoxdur. Qeyd yeni versiyanı açandan sonra başlayır.';return}
+  const x=a.data(),d=x.device||{},G=x.games||{},days=x.days||{},on=x.online&&x.lastAt&&Date.now()-x.lastAt.toMillis()<150000;
+  const sum=n=>{let s=0;for(let i=0;i<n;i++){const k=new Date(Date.now()-i*864e5).toLocaleDateString('sv');s+=days[k]||0}return s};
+  const top=Object.keys(G).sort((m,n)=>(G[n].s||0)-(G[m].s||0));
+  acBox(box,'👤 Profil',['Sahə','Məlumat'],[['Ad',p.exists?p.data().n:'?'],['ID',id],['Qeydiyyat',acD(x.regAt)],['İlk oyun/giriş',acD(x.firstAt)],['Status',on?'🟢 Onlayn'+(x.game?' · '+x.game:''):'⚪ Oflayn'],['Son görünmə',acD(x.lastAt)]]);
+  acBox(box,'📱 Cihaz',['Sahə','Məlumat'],[['Model',d.model||'brauzer bildirmir'],['Sistem',(d.os||'')+' '+(d.ver||'')],['Brauzer',d.br||''],['Ekran',d.scr||''],['Platforma',d.pf||''],['Versiya',d.app||'']]);
+  acBox(box,'📊 Ümumi',['Göstərici','Dəyər'],[['Oyuna giriş sayı',x.totalN||0],['Ümumi müddət',acT(x.totalS)],['Bu gün',acT(sum(1))],['Son 7 gün',acT(sum(7))],['Son 30 gün',acT(sum(30))],['Ən çox oynanan',top[0]||'—'],['Ən son oynanan',x.lastGame||'—']]);
+  acBox(box,'🎮 Oyunlar üzrə',['Oyun','Giriş','Müddət'],top.map(k=>[k,G[k].n||0,acT(G[k].s)]));
+  const sel=$('acGame');if(sel.options.length<2)top.forEach(k=>{const o=document.createElement('option');o.textContent=k;o.value=k;sel.appendChild(o)});
+  const list=sn.docs.map(s=>s.data()).filter(s=>!gf||s.g===gf);
+  acBox(box,'🕘 Tarixçə ('+list.length+' giriş · '+acT(list.reduce((m,s)=>m+(s.s||0),0))+')',['Oyun','Girdi','Çıxdı','Müddət'],list.map(s=>[s.g,acD(s.in),acD(s.out),acT(s.s)]));
+ }catch(e){box.textContent='';toast('Alınmadı: '+e.message)}};
 </script>
 </body></html>
