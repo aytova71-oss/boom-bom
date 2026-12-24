@@ -10939,6 +10939,28 @@ function trnAuto(){try{if(!fbDb||!fbUser||typeof ECO==='undefined')return;var T=
   fbDb.collection('tournaments').doc(t+'_'+pv.k).collection('players').orderBy('p','desc').limit(50).get().then(function(q){var rows=[];q.forEach(function(d){rows.push(d.data());});rows=trnDedupe(rows);var uid=(fbUser&&fbUser.uid)||ECO.id,i=rows.findIndex(function(r){return r.uid===uid||r.u===ECO.id;});
     if(i>=0&&i<3)trnGrant(t,cid,i);else{T.ck=T.ck||{};T.ck[cid]=1;saveEco();}trnBusy[cid]=0;}).catch(function(){trnBusy[cid]=0;});});}catch(e){}}
 setTimeout(trnAuto,7000);setInterval(trnAuto,120000);
+/* ===== Oyunçu fəaliyyəti ===== */
+var ACT={sid:'',g:'',sec:0,sent:0,beat:0,last:Date.now(),init:'',dev:null};
+function actDevice(){if(ACT.dev)return ACT.dev;var u=navigator.userAgent,os=/Android ([\d.]+)/.exec(u),ios=/(iPhone|iPad).*OS ([\d_]+)/.exec(u),br=/(EdgA?|OPR|SamsungBrowser|Firefox|Chrome|Version)\/([\d.]+)/.exec(u)||[0,'?',''],m=/Android [\d.]+; ([^;)]+)/.exec(u);
+  var d={os:os?'Android':ios?'iOS':/Windows/.test(u)?'Windows':'Digər',ver:os?os[1]:ios?ios[2].replace(/_/g,'.'):'',model:m&&m[1].trim()!=='K'?m[1].trim().slice(0,60):ios?ios[1]:'',br:(br[1]==='Version'?'Safari':br[1])+' '+br[2],scr:screen.width+'×'+screen.height,pf:/; wv\)/.test(u)?'APK':(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)?'PWA':'Veb',app:'2026.12'};
+  ACT.dev=d;try{navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues(['model','platformVersion']).then(function(h){if(h.model)d.model=String(h.model).slice(0,60);if(h.platformVersion)d.ver=h.platformVersion;});}catch(e){}return d;}
+function actRef(){return fbDb.collection('activity').doc(String(ECO.id));}
+function actReady(){return typeof fbDb!=='undefined'&&fbDb&&fbUser&&playerOwnerReady&&ECO.id;}
+function actGame(){if(document.getElementById('car3d'))return'car3d';if(!C.gid||document.querySelector('#nav .qnav'))return'';return String(C.gid).slice(0,30);}
+function actWrite(extra,online){if(!actReady()||ACT.init!==ECO.id)return;var F=firebase.firestore.FieldValue,d=Object.assign({uid:fbUser.uid,lastAt:F.serverTimestamp(),online:online,game:online?ACT.g:''},extra||{});actRef().set(d,{merge:true}).catch(function(){});}
+function actFlush(end){if(!ACT.sid||!actReady())return;var F=firebase.firestore.FieldValue,s=Math.round(ACT.sec),add=s-ACT.sent;ACT.sent=s;
+  actRef().collection('sessions').doc(ACT.sid).set({uid:fbUser.uid,g:ACT.g,out:F.serverTimestamp(),s:s},{merge:true}).catch(function(){});
+  if(add>0){var day=new Date().toLocaleDateString('sv'),games={},days={};games[ACT.g]={s:F.increment(add)};days[day]=F.increment(add);actWrite({totalS:F.increment(add),games:games,days:days},!document.hidden);}
+  if(end){ACT.sid='';ACT.g='';}}
+function actStart(g){var F=firebase.firestore.FieldValue,games={};ACT.g=g;ACT.sec=0;ACT.sent=0;ACT.sid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  actRef().collection('sessions').doc(ACT.sid).set({uid:fbUser.uid,g:g,in:F.serverTimestamp(),out:F.serverTimestamp(),s:0}).catch(function(){});games[g]={n:F.increment(1)};actWrite({totalN:F.increment(1),games:games,lastGame:g},true);}
+function actNotice(){try{if(localStorage.getItem('qad_act_note'))return;var d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;z-index:2147483600;background:#161b26;color:#fff;border:1px solid #444;border-radius:14px;padding:12px;font-size:13px';d.textContent='Məxfilik: xidməti yaxşılaşdırmaq üçün giriş-çıxış vaxtı, oynanılan oyunlar, oyun müddəti və cihazın ümumi texniki məlumatı qeyd olunur. Bunları administrator görür. ';var b=document.createElement('button');b.textContent='Anladım';b.style.cssText='margin-top:8px;padding:8px 16px;border-radius:10px';b.onclick=function(){localStorage.setItem('qad_act_note','1');d.remove();};d.appendChild(b);document.body.appendChild(d);}catch(e){}}
+function actTick(){try{var now=Date.now(),dt=Math.min(10,(now-ACT.last)/1000);ACT.last=now;if(!actReady()||document.hidden)return;
+  if(ACT.init!==ECO.id){if(ACT.busy)return;ACT.busy=1;var id=ECO.id;actRef().get().then(function(s){ACT.init=id;ACT.busy=0;var F=firebase.firestore.FieldValue,x={device:actDevice()};if(!s.exists||!s.data().firstAt)x.firstAt=F.serverTimestamp();var c=fbUser.metadata&&fbUser.metadata.creationTime;if(c&&(!s.exists||!s.data().regAt))x.regAt=firebase.firestore.Timestamp.fromDate(new Date(c));actWrite(x,true);actNotice();}).catch(function(){ACT.busy=0;});return;}
+  var g=actGame();if(g!==ACT.g){actFlush(true);if(g)actStart(g);}else if(ACT.sid)ACT.sec+=dt;
+  if(now-ACT.beat>60000){ACT.beat=now;if(ACT.sid)actFlush(false);else actWrite(null,true);}}catch(e){}}
+setInterval(actTick,5000);
+document.addEventListener('visibilitychange',function(){try{if(document.hidden){actFlush(true);actWrite(null,false);}else{ACT.last=Date.now();ACT.beat=0;}}catch(e){}});
 function trnLoad(t,k,force){var id=t+'_'+k,b=TRNB[id]||(TRNB[id]={rows:null,t:0,l:false});if(b.l||(!force&&Date.now()-b.t<20000))return b;if(!fbDb){return b;}
   b.l=true;b.t=Date.now();try{fbDb.collection('tournaments').doc(id).collection('players').orderBy('p','desc').limit(50).get().then(function(q){b.rows=[];q.forEach(function(d){b.rows.push(d.data());});b.rows=trnDedupe(b.rows);b.l=false;b.err=false;if(C.view==='bag'||C.bagTab==='trn')render();}).catch(function(){b.l=false;b.err=true;});}catch(e){b.l=false;}return b;}
 function trnView(){var T=trnSync(),t=C.trnT||'d',def=TRN_T.filter(function(x){return x[0]===t;})[0],o=T[t],uid=(fbUser&&fbUser.uid)||ECO.id;
