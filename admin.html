@@ -81,6 +81,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sUpd"><i>🔄</i><span>Yeniləmə Mərkəzi</span></button>
     <button class="tile wide" data-sec="sAct"><i>📈</i><span>Oyunçu fəaliyyəti</span></button>
     <button class="tile wide" data-sec="sBl"><i>🏅</i><span>Nişan siyahısı</span></button>
     <button class="tile wide" data-sec="sTech"><i>⚙️</i><span>Texniki hesab</span></button>
@@ -118,7 +119,32 @@ input,textarea,select{font-size:16px!important}
     <div id="blOut"></div>
   </div>
 
-  <div id="sAct" class="sec hidden">
+  <div id="sUpd" class="hidden">
+  <h3>Yeniləmə Mərkəzi</h3>
+  <p id="uNow"></p>
+  <input id="uVer" placeholder="Versiya (məs. 1.2.0)"><input id="uName" placeholder="Yeniləmənin adı">
+  <textarea id="uNotes" rows="3" placeholder="Dəyişikliklərin siyahısı" style="width:100%"></textarea>
+  <input id="uBanner" placeholder="Elan mətni (boş = yoxdur)">
+  <input id="uMin" type="number" min="0" placeholder="Minimum build (boş = 0)">
+  <p>Oyunlar (işarəli = bağlı)</p><div id="uGames"></div>
+  <p>Hədiyyələr, hər sətir: id: qiymət: ad (ad istəyə bağlıdır)</p><textarea id="uGifts" rows="3" style="width:100%" placeholder="rose: 30: Qızıl gül"></textarea>
+  <p>Jeton paketləri, hər sətir: id: jeton, bonus, qiymət</p><textarea id="uPacks" rows="3" style="width:100%" placeholder="p1: 600, 0, 1"></textarea>
+  <p>Gündəlik tapşırıq: hər oyun üçün jeton</p><input id="uDq" type="number" min="1" max="1000" placeholder="10">
+  <p>Missiyalar (p3, w1, w3, dw), sətir: id: say, jeton, ad</p><textarea id="uDqm" rows="3" style="width:100%" placeholder="p3: 3, 15, 3 oyun oyna"></textarea>
+  <p>Turnir mətnləri (d, w, m), sətir: id: ad: izah</p><textarea id="uTrn" rows="3" style="width:100%" placeholder="d: Gündəlik: Hər gün yenilənir"></textarea>
+  <p>Gizlədiləcək menyular (vergüllə)</p><input id="uHide" placeholder="daily">
+  <p>Turnir mükafatları (d, w, m), sətir: id: 1-ci, 2-ci, 3-cü</p><textarea id="uPr" rows="3" style="width:100%" placeholder="d: 100, 60, 30"></textarea>
+  <p>Turnir xalları: onlayn qələbə, heç-heçə, məğlubiyyət, bot qələbə, heç-heçə, məğlubiyyət, bot limiti</p><input id="uPts" style="width:100%" placeholder="5, 2, 1, 2, 1, 0, 30">
+  <p>Mina Oyunu: simvol sayı</p><select id="uMine"><option value="">Oyunçu seçir (28 və ya 36)</option><option value="28">Yalnız 28</option><option value="36">Yalnız 36</option></select>
+  <p>Oyun qaydaları, hər sətir: oyun id: yeni mətn</p><textarea id="uRules" rows="4" style="width:100%" placeholder="mine: Hər oyunçu gizli mina yeri seçir."></textarea>
+  <p>Domino: qələbə üçün xal (boş = 101)</p><input id="uDom" type="number" min="25" max="500" placeholder="101">
+  <button class="btn" id="uDraft" disabled>Sınağa göndər</button>
+  <p>Sınaq: saytı <b>?sinaq=1</b> ilə admin hesabından açın.</p>
+  <label>Yayım vaxtı (boş = indi) <input id="uAt" type="datetime-local"></label>
+  <button class="btn alt" id="uLoad">Tarixçə və versiyalar</button>
+  <div id="uList"></div>
+</div>
+<div id="sAct" class="sec hidden">
     <h3>📈 Oyunçu fəaliyyəti və statistika</h3>
     <div class="sub">Oyunçu ID-sini yuxarıdakı xanaya yaz. Tarix və oyun filtri istəyə bağlıdır.</div>
     <label class="fl">Başlanğıc tarix</label><input type="date" id="acFrom">
@@ -264,13 +290,94 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
+const SECS=['sUpd','sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
   document.querySelectorAll('.tile').forEach(x=>x.classList.remove('on'));
   if(!wasOpen){$(id).classList.remove('hidden');t.classList.add('on')}
 }));
+
+/* Yeniləmə Mərkəzi */
+const UG=['mine','xox','c4','rps','dama','hang','code','dom','dom4','wordle'];
+UG.forEach(g=>{const r=document.createElement('div');r.innerHTML=`<label><input type="checkbox" id="uo_${g}"> ${g}</label> <input id="un_${g}" placeholder="Yeni ad"> <input id="ud_${g}" placeholder="Yeni təsvir">`;$('uGames').appendChild(r)});
+const uLive=()=>db.collection('appConfig').doc('live'),uRel=()=>db.collection('releases');
+const uEff=d=>d.next&&d.nextAt&&d.nextAt.toMillis()<=Date.now()?{cfg:d.next,rel:d.nextRel}:{cfg:d.cfg||{},rel:d.rel||null};
+function uBtn(box,t,fn){const b=document.createElement('button');b.className='btn alt';b.textContent=t;b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast('Alınmadı: '+e.message)}b.disabled=false};box.appendChild(b)}
+function uLine(box,t){const p=document.createElement('p');p.textContent=t;box.appendChild(p);return p}
+$('uDraft').onclick=async()=>{
+  const ver=$('uVer').value.trim(),name=$('uName').value.trim();if(!ver||!name)return toast('Versiya və ad yazın');
+  const games={};UG.forEach(g=>{const x={off:$('uo_'+g).checked,name:$('un_'+g).value.trim(),desc:$('ud_'+g).value.trim()};if(x.off||x.name||x.desc)games[g]=x});
+  const gifts={},packs={},lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  for(const l of lines('uGifts')){const [k,p,...n]=l.split(':').map(x=>x.trim());if(!k||!(Number.isInteger(+p)&&+p>0))return toast('Səhv hədiyyə sətri: '+l);gifts[k]={p:+p,n:n.join(':')}}
+  for(const l of lines('uPacks')){const [k,v]=l.split(':'),a=(v||'').split(',').map(Number);if(a.length!==3||!(a[0]>0&&a[1]>=0&&a[2]>0))return toast('Səhv paket sətri: '+l);packs[k.trim()]={t:a[0],b:a[1],pr:a[2]}}
+  const dqm={},trn={},dq=Number($('uDq').value)||0;
+  if(dq&&!(Number.isInteger(dq)&&dq>0&&dq<=1000))return toast('Jeton 1–1000 olmalıdır');
+  for(const l of lines('uDqm')){const i=l.indexOf(':'),[need,t,...n]=l.slice(i+1).split(',').map(x=>x.trim());if(i<0||!(+need>0&&+t>0))return toast('Səhv missiya sətri: '+l);dqm[l.slice(0,i).trim()]={need:+need,t:+t,n:n.join(', ')}}
+  for(const l of lines('uTrn')){const [k,n,...d]=l.split(':').map(x=>x.trim());if(!k||!n)return toast('Səhv turnir sətri: '+l);trn[k]={n,d:d.join(':')}}
+  const hide=$('uHide').value.split(',').map(x=>x.trim()).filter(Boolean);
+  const trnPr={};
+  for(const l of lines('uPr')){const [k,v]=l.split(':').map(x=>x.trim()),a=(v||'').split(',').map(Number);if(!['d','w','m'].includes(k)||a.length!==3||!a.every(x=>Number.isInteger(x)&&x>0))return toast('Səhv mükafat sətri: '+l);trnPr[k]=a}
+  const ps=$('uPts').value.trim(),pts=ps?ps.split(',').map(x=>x.trim()===''?NaN:Number(x)):null;
+  if(pts&&!(pts.length===7&&pts.every(x=>Number.isInteger(x)&&x>=0&&x<=1000)))return toast('Xallar: 7 tam ədəd (0–1000)');
+  const rules={},mineSize=Number($('uMine').value)||0;
+  for(const l of lines('uRules')){const i=l.indexOf(':'),k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(i<0||!UG.includes(k)||!v)return toast('Səhv qayda sətri: '+l);rules[k]=v}
+  const domT=Number($('uDom').value)||0;
+  if(domT&&!(Number.isInteger(domT)&&domT>=25&&domT<=500))return toast('Domino xalı 25–500 olmalıdır');
+  const cfg={domT,rules,mineSize,pts,trnPr,hide,dq,dqm,trn,gifts,packs,banner:$('uBanner').value.trim(),minBuild:Number($('uMin').value)||0,games};
+  try{const r=uRel().doc(),b=db.batch();
+    b.set(r,{ver,name,notes:$('uNotes').value,cfg,status:'draft',by:admin.email||admin.uid,ts:TS()});
+    b.set(db.collection('appConfig').doc('test'),{cfg});
+    await b.commit();log('update-draft',r.id,ver+' '+name);toast('Sınaq mühitinə göndərildi');uList();
+  }catch(e){toast('Alınmadı: '+e.message)}
+};
+async function uPublish(id,r,at,back){
+  if(at&&at<=new Date())return toast('Gələcək vaxt seçin');
+  if(prompt((back?'Geri qaytarma: ':'Yayım: ')+r.ver+' '+r.name+(at?' — '+at.toLocaleString():' — indi')+'\nTəsdiq üçün YAYIMLA yazın')!=='YAYIMLA')return;
+  if(!await $('doBackup').onclick())return toast('Ehtiyat nüsxə alınmadı, yayım dayandırıldı');
+  const d=(await uLive().get()).data()||{},cur=uEff(d),b=db.batch();
+  if(d.nextRel&&d.nextRel!==cur.rel&&d.nextRel!==id)b.update(uRel().doc(d.nextRel),{status:'cancelled'});
+  b.set(uLive(),at?{cfg:cur.cfg,rel:cur.rel,next:r.cfg,nextRel:id,nextAt:firebase.firestore.Timestamp.fromDate(at)}:{cfg:r.cfg,rel:id,next:null,nextRel:null,nextAt:null});
+  b.update(uRel().doc(id),{status:at?'scheduled':'published',publishedBy:admin.email||admin.uid,publishAt:at?firebase.firestore.Timestamp.fromDate(at):TS()});
+  await b.commit();log(back?'rollback':'update-publish',id,r.ver+' '+r.name);toast(at?'Planlaşdırıldı':'Yayımlandı');uList();
+}
+async function uList(){
+  const box=$('uList');box.textContent='Yüklənir...';
+  try{
+    const [l,sn,dv]=await Promise.all([uLive().get(),uRel().orderBy('ts','desc').limit(20).get(),db.collection('deviceVersions').limit(2000).get()]);
+    const d=l.data()||{},cur=uEff(d);box.textContent='';
+    const n={};dv.forEach(x=>{const v=x.data(),k=v.platform+' build '+v.build;n[k]=(n[k]||0)+1});
+    uLine(box,'Cihazlar: '+(Object.entries(n).map(([k,v])=>k+': '+v).join(', ')||'hələ məlumat yoxdur'));
+    $('uNow').textContent='Canlı yeniləmə yoxdur';
+    sn.forEach(s=>{const r=s.data(),at=r.publishAt&&r.publishAt.toDate(),wait=d.nextRel===s.id&&cur.rel!==s.id;
+      if(cur.rel===s.id)$('uNow').textContent='Canlı: '+r.ver+' '+r.name;
+      const p=uLine(box,r.ver+' · '+r.name+' · '+r.status+' · '+(r.publishedBy||r.by)+(at?' · '+at.toLocaleString():'')+'\n'+(r.notes||''));p.style.whiteSpace='pre-line';
+      const when=()=>$('uAt').value?new Date($('uAt').value):null;
+      if(r.status==='draft')uBtn(box,'Sınaq uğurlu',async()=>{await uRel().doc(s.id).update({status:'tested'});uList()});
+      else if(r.status==='tested')uBtn(box,'Yayımla',()=>uPublish(s.id,r,when()));
+      else if(wait)uBtn(box,'Planı ləğv et',async()=>{const b=db.batch();b.set(uLive(),{cfg:cur.cfg,rel:cur.rel,next:null,nextRel:null,nextAt:null});b.update(uRel().doc(s.id),{status:'cancelled'});await b.commit();log('update-cancel',s.id,r.ver);uList()});
+      else if(r.status!=='cancelled'&&cur.rel!==s.id)uBtn(box,'Bu versiyaya qayıt',()=>uPublish(s.id,r,null,true));
+    });
+  }catch(e){box.textContent='Alınmadı: '+e.message}
+}
+$('uLoad').onclick=uList;
+function uFill(c){
+  const set=(id,v)=>$(id).value=v||'',rows=(o,f)=>Object.entries(o||{}).map(([k,v])=>k+': '+f(v)).join('\n');
+  set('uBanner',c.banner);set('uMin',c.minBuild);set('uDq',c.dq);set('uHide',(c.hide||[]).join(', '));
+  set('uGifts',rows(c.gifts,v=>v.p+(v.n?': '+v.n:'')));set('uPacks',rows(c.packs,v=>v.t+', '+v.b+', '+v.pr));
+  set('uPr',rows(c.trnPr,v=>v.join(', ')));
+  set('uPts',(c.pts||[]).join(', '));
+  set('uMine',c.mineSize);set('uRules',rows(c.rules,v=>v));
+  set('uDom',c.domT);
+  set('uDqm',rows(c.dqm,v=>v.need+', '+v.t+(v.n?', '+v.n:'')));set('uTrn',rows(c.trn,v=>v.n+(v.d?': '+v.d:'')));
+  UG.forEach(g=>{const x=(c.games||{})[g]||{};$('uo_'+g).checked=!!x.off;set('un_'+g,x.name);set('ud_'+g,x.desc)});
+}
+let uFilled=false;
+document.querySelector('[data-sec="sUpd"]').addEventListener('click',async()=>{
+  if(uFilled)return;
+  try{uFill(uEff((await uLive().get()).data()||{}).cfg);uFilled=true;$('uDraft').disabled=false}
+  catch(e){toast('Canlı dəyərlər oxunmadı: '+e.message)}
+});
 
 /* Giriş */
 $('login').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast(e.message));
@@ -525,13 +632,17 @@ $('doBackup').onclick=async()=>{
     for(const c of ['users','playerOwners','wallets','publicProfiles','playerBadges','bans']){
       const sn=await db.collection(c).get();out[c]={};sn.forEach(d=>{out[c][d.id]=d.data()});
     }
+    for(const c of ['appConfig','releases','promos','gameStats','wordle_lb']){
+      try{const sn=await db.collection(c).get();out[c]={};sn.forEach(d=>{out[c][d.id]=d.data()})}catch(e){(out.skipped=out.skipped||[]).push(c)}
+    }
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
     a.download='backup-'+out.date.slice(0,16).replace(/[:T]/g,'-')+'.json';
     document.body.appendChild(a);a.click();a.remove();
-    toast('Nüsxə hazırdır: '+Object.keys(out.users).length+' oyunçu');
+    toast('Nüsxə hazırdır: '+Object.keys(out.users).length+' oyunçu'+(out.skipped?' · buraxıldı: '+out.skipped.join(', '):''));
+    btn.disabled=false;return true;
   }catch(e){toast('Alınmadı: '+e.message)}
-  btn.disabled=false;
+  btn.disabled=false;return false;
 };
 
 /* Oyunçu düzəlt */
