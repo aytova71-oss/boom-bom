@@ -13436,7 +13436,7 @@ function attach(w){
  P.onclick=function(x){var el=x.target.closest('[data-h]');if(!el)return;var k=el.dataset.h,a=k.slice(0,2),i=+k.slice(2),e=H.st[i];msg='';
   if(k==='x'){P.style.display='none';return}
   if(k[0]==='t')tab=+k[1];
-  if(a==='hi'){if(H.st.length>=12)msg='Ən çox 12 işçi';else if(spend(R[i][1]))H.st.push({r:i,n:NM[Math.random()*NM.length|0],s:R[i][2],m:80,x:0,on:1})}
+  if(a==='hi'){if(H.st.length>=12+(D.up?D.up.shop*7:0))msg='İşçi limiti dolub: marketi böyüt';else if(spend(R[i][1]))H.st.push({r:i,n:NM[Math.random()*NM.length|0],s:R[i][2],m:80,x:0,on:1})}
   if(a==='up'){e.s+=5;e.m=Math.min(100,e.m+6)}
   if(a==='dn'&&e.s>R[e.r][2]*.6){e.s-=5;e.m=Math.max(20,e.m-10)}
   if(a==='bo'&&spend(100))e.m=Math.min(100,e.m+20);
@@ -13656,7 +13656,7 @@ setInterval(function(){document.querySelectorAll('iframe').forEach(function(f){t
 </script>
 <script id="qad-chain">
 (function(){
-var LV=[[0,50,1],[50,100,2],[150,200,3],[400,400,4]]; /* satış, anbar, müştəri sürəti */
+var LV=[[0,50,1],[100,100,1.4],[400,200,1.8],[1200,400,2.2]]; /* satış, anbar, müştəri sürəti */
 function attach(w){
  var D=w.D,T=w.THREE,S=w.sc,doc=w.document;w.__qz=1;
  var Z=D.chain=D.chain||{sat:70,auto:1,sales:0,rev:0,lost:0,order:0};
@@ -13674,7 +13674,7 @@ function attach(w){
  w.setInterval(function(){var now=Date.now(),dt=Math.min(.2,(now-last)/1000);last=now;if(doc.hidden)return;merge();
   ext.visible=!!D.shop&&lvl()>=2;if(!D.shop)return;
   wait-=dt;var rate=LV[lvl()][2]*(.4+Z.sat/100)*(D.hr&&D.hr.ad>0?1.5:1);
-  if(wait<=0&&C.length<8){spawn();wait=8/rate}
+  if(wait<=0&&C.length<8){spawn();wait=16/rate}
   var cashier=staff(1).length;
   for(var i=C.length-1;i>=0;i--){var c=C[i];
    if(c.st===0){if(go(c,22,13.5,dt)){c.st=1;c.t=cashier?1:3}}
@@ -13784,9 +13784,85 @@ setInterval(function(){document.querySelectorAll('iframe').forEach(function(f){t
 w.sc.traverse(function(o){if(o.isDirectionalLight&&o.castShadow&&!o.__q){o.__q=1;if(hi){o.shadow.mapSize.set(2048,2048);if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null}}}
  var m=o.isMesh&&o.material;if(m&&m.map&&!o.__q){o.__q=1;m.map.anisotropy=an;m.map.needsUpdate=!!(m.map.image&&m.map.image.complete!==false);if(m.isMeshLambertMaterial){o.castShadow=true}}})}catch(e){console.warn(e)}})},3000)})();
 </script>
+<script id="qad-upgrade">
+(function(){
+function attach(w){
+ var D=w.D,T=w.THREE,S=w.sc,doc=w.document;w.__qu=1;
+ var U=D.up=D.up||{shop:0,fuel:0,road:0,house:[0,0,0,0],biz:{}};
+ function box(p,a,h,c,col,x,y,z){var m=new T.Mesh(new T.BoxGeometry(a,h,c),new T.MeshLambertMaterial({color:col}));m.position.set(x,y,z);m.castShadow=h>1;m.receiveShadow=true;p.add(m);return m}
+ function sign(p,t,x,y,z){var c=doc.createElement('canvas');c.width=512;c.height=96;var g=c.getContext('2d');g.fillStyle='#4a148cee';g.fillRect(0,0,512,96);g.fillStyle='#fff';g.font='bold 42px sans-serif';g.textAlign='center';g.fillText(t,256,62);var s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(7,1.3,1);s.position.set(x,y,z);p.add(s)}
+ /* gəlir balansı: biznes gəliri azaldıldı, inkişaf səviyyəsi artırır */
+ var rep=w.report;w.report=function(){var r=rep(),e=0;for(var k in U.biz)if(D[k])e+=w.BIZ[k][2]*.2*U.biz[k];var g=Math.round(r.g*.3+e*.3),m=Math.round(r.m*.3),t=Math.round(Math.max(0,g-m)*.1);return{g:g,m:m,t:t,n:g-m-t}};
+ var G={};function fresh(k){if(G[k])S.remove(G[k]);G[k]=new T.Group();S.add(G[k]);return G[k]}
+ /* market: içinə girilən zal (qabağı açıq) */
+ function shop(){var L=U.shop;if(!L)return;var g=fresh('shop');w.B.shop.visible=false;
+  for(var i=w.SOL.length-1;i>=0;i--){var o=w.SOL[i];if(Math.abs(o[0]-22)<6&&Math.abs(o[1]-18)<5)w.SOL.splice(i,1)}
+  box(g,14,.2,11,0xeceff1,22,.12,19);box(g,14,4,.3,0x6a1b9a,22,2,24.5);box(g,.3,4,11,0x7b1fa2,15,2,19);box(g,.3,4,11,0x7b1fa2,29,2,19);
+  w.SOL.push([22,24.5,7,.3],[15,19,.3,5.5],[29,19,.3,5.5]);
+  /* rəflər */
+  for(var r=0;r<Math.min(3,L);r++)for(var y=0;y<3;y++){var z=19+r*1.8;box(g,3.6,.1,.7,0x8d6e63,18,.5+y*.6,z);box(g,3.6,.1,.7,0x8d6e63,26,.5+y*.6,z);for(var x=0;x<6;x++){var c=[0xe53935,0xfdd835,0x43a047,0x1e88e5,0xfb8c00,0x8e24aa][(x+y+r)%6];box(g,.4,.35,.4,c,16.5+x*.6,.73+y*.6,z);box(g,.4,.35,.4,c,24.5+x*.6,.73+y*.6,z)}}
+  /* kassalar */
+  for(var k=0;k<L;k++){var cx=16.8+k*2.6;box(g,1.6,1,.7,0x455a64,cx,.6,15.6);box(g,.5,.4,.1,0x111111,cx,1.35,15.6);var p=w.person(0x6a1b9a);p.position.set(cx,0,16.5);p.rotation.y=Math.PI;g.add(p)}
+  if(L>=2){box(g,.2,3,3,0xb39ddb,21,1.5,23);sign(g,'📦 Anbar',18,3.3,23)}
+  if(L>=3){box(g,.2,3,3,0xb39ddb,23,1.5,23);sign(g,'💼 Ofis',26,3.3,23);box(g,1.8,.8,1,0x6d4c41,26.5,.6,23)}
+  if(L>=4){box(g,14,3,6,0x8e24aa,22,5.6,22);for(x=17;x<=27;x+=2.5)box(g,1.4,1.4,.1,0xbbdefb,x,5.6,18.95)}
+  sign(g,'🛒 SUPERMARKET '+L,22,L>=4?8:4.8,14)}
+ /* yanacaq məntəqəsi: kalonkalar və örtük */
+ function fuel(){var L=U.fuel;if(!L)return;var g=fresh('fuel'),p=w.B.fuel.position,n=L+1,W=n*3+2;
+  box(g,W,.12,6,0x37474f,p.x,.1,p.z+8);box(g,W,.4,5,0xd32f2f,p.x,4.2,p.z+8);box(g,W,.15,5.1,0xffffff,p.x,4.5,p.z+8);
+  [-1,1].forEach(function(s){box(g,.3,4,.3,0xeceff1,p.x+s*(W/2-.4),2,p.z+8)});
+  for(var i=0;i<n;i++){var x=p.x-W/2+2.5+i*3;box(g,.8,1.6,.5,0xfdd835,x,.9,p.z+8);box(g,.5,.4,.05,0x111111,x,1.3,p.z+7.72)}
+  if(L>=3){box(g,5,3,3,0x1565c0,p.x,1.5,p.z+13);sign(g,'🏪 Mini market',p.x,3.8,p.z+11)}
+  sign(g,'⛽ Səviyyə '+L,p.x,5.6,p.z+8)}
+ /* yeni evlər */
+ var HS=[['Müasir ev',15000,0xeceff1],['Şüşəli villa',40000,0x90caf9],['Lüks malikanə',90000,0xfff3e0],['Saray',200000,0xffe082]];
+ function house(i){var L=U.house[i];if(!L)return;var g=fresh('h'+i),x=-58+i*14,z=41,H=HS[i];box(g,12,.15,10,0x66bb6a,x,.1,z);
+  for(var f=0;f<L;f++){var wid=8-f*.8,y=1.5+f*2.8;box(g,wid,2.7,5,H[2],x,y,z+1);box(g,wid+.6,.2,5.6,0x37474f,x,y+1.45,z+1);for(var k=-1;k<=1;k++)if(f||k)box(g,1.5,1.5,.1,0x4fc3f7,x+k*wid*.3,y,z-1.55)}
+  box(g,1.2,2,.12,0x5d4037,x,1.1,z-1.56);
+  if(L>=2){box(g,3.4,.12,2.2,0x29b6f6,x+3,.25,z-3.3)}
+  if(L>=3){box(g,2.8,2,2.6,0x78909c,x-5,1,z+1);for(k=-5;k<=5;k+=2)box(g,.15,1,.15,0xffffff,x+k,.6,z-4.9)}
+  sign(g,H[0]+' · '+L,x,3+L*2.8,z-1)}
+ /* yollar və yol kənarları */
+ function road(){var L=U.road;if(!L)return;var g=fresh('road'),x,s;
+  [-1,1].forEach(function(s){box(g,150,.08,2,0xbdb6a8,0,.09,s*5.2)});
+  if(L>=2){box(g,160,.04,7,0x1c1c1f,0,.08,0);for(x=-76;x<=76;x+=5)box(g,2.4,.02,.2,0xffffff,x,.12,0)}
+  if(L>=3)for(x=-72;x<=72;x+=12)[-1,1].forEach(function(s){box(g,.14,3.6,.14,0x263238,x,1.8,s*6.4);var l=box(g,.5,.3,.5,0xfff59d,x,3.7,s*6.4);l.material.emissive.setHex(0xffd54f)});
+  if(L>=4)for(x=-66;x<=72;x+=12)[-1,1].forEach(function(s){box(g,.3,1.4,.3,0x6d4c41,x,.7,s*6.8);var t=new T.Mesh(new T.IcosahedronGeometry(1.1,1),new T.MeshLambertMaterial({color:0x2e7d32}));t.position.set(x,2.2,s*6.8);g.add(t)});
+  if(L>=5)for(x=-69;x<=69;x+=6)[-1,1].forEach(function(s){box(g,1.6,.25,.6,0x5d4037,x,.2,s*6.2);for(var k=-2;k<=2;k++)box(g,.2,.25,.2,[0xe91e63,0xffeb3b,0xff5722][(k+2)%3],x+k*.3,.45,s*6.2)})}
+ /* biznes binaları: əlavə mərtəbələr */
+ function biz(k){var L=U.biz[k];if(!L||!w.B[k])return;var g=fresh('b'+k),p=w.B[k].position;
+  for(var f=0;f<L;f++){box(g,5.5,1.8,4,[0xb0bec5,0xd7ccc8][f%2],p.x,6.5+f*1.9,p.z);for(var i=-1;i<=1;i++){box(g,1,.9,4.05,0x4fc3f7,p.x+i*1.7,6.5+f*1.9,p.z)}}
+  sign(g,'⭐'.repeat(L),p.x,7+L*1.9,p.z)}
+ shop();fuel();road();[0,1,2,3].forEach(house);for(var k in U.biz)biz(k);
+ var SP=[5000,15000,40000,100000],FP=[8000,20000,45000,90000],RP=[2000,6000,12000,20000,35000],RN=['Səkilər','Yeni asfalt','İşıq dirəkləri','Ağaclar','Güllüklər'];
+ var msg='',tab=0,b=doc.createElement('button'),P=doc.createElement('div');b.textContent='🏗';
+ b.style.cssText='position:fixed;left:14px;bottom:330px;z-index:8;width:48px;height:48px;border:0;border-radius:50%;background:#795548;font-size:22px';
+ P.style.cssText='position:fixed;inset:0;z-index:20;background:#102027;color:#fff;overflow:auto;padding:16px;display:none;font:15px sans-serif';doc.body.append(b,P);
+ function btn(t,a){return'<button data-u="'+a+'" style="margin:3px;padding:10px;border:0;border-radius:8px;background:#eceff1;color:#102027">'+t+'</button>'}
+ function row(n,l,prices,a){return'<p><b>'+n+'</b> · səviyyə '+l+'/'+prices.length+'<br>'+(l<prices.length?btn('Yüksəlt '+prices[l]+' ₼',a):'✅ Maksimum')+'</p>'}
+ function draw(){var s=btn('✕','x')+['Obyektlər','Evlər','Bizneslər'].map(function(t,i){return btn(t,'t'+i)}).join('')+'<p>💰 '+Math.round(D.m)+' ₼</p><p style="color:#ffd54f">'+msg+'</p>';
+  if(tab===0)s+=(D.shop?row('🛒 Supermarket (zal, kassa, anbar, ofis, 2-ci mərtəbə)',U.shop,SP,'shop'):'<p>Əvvəlcə market aç.</p>')+row('⛽ Yanacaq məntəqəsi',U.fuel,FP,'fuel')+row('🛣 Yollar'+(U.road<5?': '+RN[U.road]:''),U.road,RP,'road');
+  if(tab===1)s+=HS.map(function(h,i){return row('🏠 '+h[0],U.house[i],[h[1],h[1]*.6,h[1]*.8],'h'+i)}).join('');
+  if(tab===2){var has=Object.keys(w.BIZ).filter(function(k){return D[k]});s+=has.length?has.map(function(k){return row(w.BIZ[k][0],U.biz[k]||0,[1,2,3,4,5].map(function(n){return Math.round(w.BIZ[k][1]*.6*n)}),'b:'+k)}).join(''):'<p>Hələ biznesin yoxdur.</p>'}
+  P.innerHTML=s}
+ function spend(n){if(D.m<n){msg='Pul çatmır';return false}D.m-=n;return true}
+ P.onclick=function(e){var el=e.target.closest('[data-u]');if(!el)return;var a=el.dataset.u;msg='';
+  if(a==='x'){P.style.display='none';return}
+  if(a[0]==='t')tab=+a[1];
+  if(a==='shop'&&D.shop&&U.shop<4&&spend(SP[U.shop])){U.shop++;shop()}
+  if(a==='fuel'&&U.fuel<4&&spend(FP[U.fuel])){U.fuel++;fuel()}
+  if(a==='road'&&U.road<5&&spend(RP[U.road])){U.road++;road()}
+  if(/^h\d$/.test(a)){var i=+a[1],h=HS[i][1];if(U.house[i]<3&&spend([h,h*.6,h*.8][U.house[i]])){U.house[i]++;house(i)}}
+  if(a.indexOf('b:')===0){var k=a.slice(2),l=U.biz[k]||0;if(l<5&&spend(Math.round(w.BIZ[k][1]*.6*(l+1)))){U.biz[k]=l+1;biz(k)}}
+  w.save();draw()};
+ b.onclick=function(){P.style.display='block';msg='';draw()};
+}
+setInterval(function(){document.querySelectorAll('iframe').forEach(function(f){try{var w=f.contentWindow;if(w&&!w.__qu&&w.D&&w.sc&&w.B&&w.SOL&&w.BIZ&&w.person&&w.report&&w.__qm)attach(w)}catch(e){console.warn(e)}})},900);
+})();
+</script>
 <script id="qad-gov">
 (function(){
-var OWN=[['🏫 Özəl məktəb',20000,260],['🎓 Universitet',60000,800],['🏥 Özəl klinika',30000,420],['💊 Aptek',7000,95],['🥖 Çörək zavodu',14000,190],['🚚 Logistika şirkəti',22000,300],['🌍 İdxal-ixrac',45000,620],['✈️ Turizm şirkəti',16000,210]];
+var OWN=[['🏫 Özəl məktəb',20000,80],['🎓 Universitet',60000,240],['🏥 Özəl klinika',30000,125],['💊 Aptek',7000,30],['🥖 Çörək zavodu',14000,55],['🚚 Logistika şirkəti',22000,90],['🌍 İdxal-ixrac',45000,185],['✈️ Turizm şirkəti',16000,65]];
 var PRJ=[['🛣 Yol təmiri',800,6],['🧹 Təmizlik',400,4],['🌳 Yeni park',1200,9],['🚌 Avtobus xətti',1500,10],['💡 Kommunal yeniləmə',2000,13]];
 var TS=[['week',7,'Həftəlik',[['100 məhsul sat','sold',100,1000],['7 hadisə həll et','fix',7,900]]],['month',30,'Aylıq',[['500 məhsul sat','sold',500,6000],['25 hadisə həll et','fix',25,5000]]]];
 function attach(w){
@@ -13879,7 +13955,7 @@ function attach(w){
   w.save();draw()};
  b.onclick=function(){P.style.display='block';msg='';draw()};
  w.setInterval(function(){if(doc.hidden)return;var now=Date.now(),I=C.inc;
-  if(!I&&now>C.next){var k=Math.random()*INC.length|0;C.inc=I={k:k,end:now+120000};w.say&&w.say(INC[k][0]+'! 🏛 düyməsinə bas')}
+  if(!I&&now>C.next&&(D.shop||D.house||D.m>=500)){var k=Math.random()*INC.length|0;C.inc=I={k:k,end:now+120000};w.say&&w.say(INC[k][0]+'! 🏛 düyməsinə bas')}
   if(I&&I.sent&&now-I.sent>16000){C.fixed++;D.xp+=2;log('✅ '+INC[I.k][0]+' həll edildi');w.say&&w.say('✅ '+INC[I.k][0]+' həll edildi');C.inc=I=null;C.next=now+180000;w.save()}
   if(I&&!I.sent&&now>I.end){var x=Math.min(D.m,loss(I.k));D.m-=x;log('❌ '+INC[I.k][0]+': −'+x+' ₼');C.inc=I=null;C.next=now+180000;w.save()}
   var at=I&&SV[INC[I.k][1]<0?0:INC[I.k][1]];mark.visible=!!I;if(I)mark.position.set([62,40,0,-30,30][I.k],11+Math.sin(now/200),-37);
