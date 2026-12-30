@@ -12492,16 +12492,29 @@ function snd(k){try{if(!settings.sound||!audio())return;if(k==='flip'){noise(0,.
 function confetti(){var d=document.createElement('div');d.className='kd-conf';var cs=['🎉','🃏','⭐','✨','🎊'],h='',i;for(i=0;i<36;i++)h+='<i style="left:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*1.2)+'s;font-size:'+(14+Math.random()*16)+'px">'+cs[i%5]+'</i>';d.innerHTML=h;document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},4500);}
 function kdFlag(cc){return cc?flagOf(cc):'';}
 /* ---------- Kart toru ---------- */
+var kdPrev=[],kdRun=0;
+function kdBurst(ids,run){ids.forEach(function(i){var el=document.querySelector('.kd-grid [data-kd-c="'+i+'"],.kd-grid [data-i="'+i+'"]');if(!el)return;var r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  for(var k=0;k<14;k++){var d=document.createElement('i'),an=k/14*6.283,v=r.width*(.6+Math.random()*.7);d.style.cssText='position:fixed;left:'+(x-4)+'px;top:'+(y-4)+'px;width:8px;height:8px;border-radius:'+(k%2?'50%':'2px')+';background:'+['#fde047','#38bdf8','#f472b6','#4ade80','#fff'][k%5]+';pointer-events:none;z-index:9998';document.body.appendChild(d);
+    if(d.animate){d.animate([{transform:'translate(0,0) scale(1.3)',opacity:1},{transform:'translate('+Math.cos(an)*v+'px,'+(Math.sin(an)*v+14)+'px) rotate(280deg) scale(.2)',opacity:0}],{duration:650,easing:'cubic-bezier(.15,.7,.4,1)',fill:'forwards'});}
+    setTimeout(function(n){n.remove();},680,d);}});
+  if(run>1){var t=document.createElement('div');t.textContent=(run>3?'🔥 Möhtəşəm':'✨ Əla')+' x'+run;t.style.cssText='position:fixed;left:0;right:0;top:40%;text-align:center;font-size:34px;font-weight:900;color:#fde047;text-shadow:0 3px 0 #92400e,0 0 18px #000;pointer-events:none;z-index:9999';document.body.appendChild(t);
+    if(t.animate)t.animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.25},{transform:'translateY(-40px)',opacity:0}],{duration:1000,fill:'forwards'});setTimeout(function(){t.remove();},1000);}}
 function grid(n,stt,faces,own,can){
-  var h='<div class="kd-grid" id="kd-grid" data-n="'+n+'">',i,s;
-  for(i=0;i<n;i++){s=stt[i];
-    if(!s)h+='<button type="button" class="kd-c" data-kd-c="'+i+'"'+(can?'':' disabled')+' aria-label="Kart '+(i+1)+'">?</button>';
-    else h+='<button type="button" class="kd-c '+(s===2?'ok o'+(own&&own[i]>=0?own[i]:0):'up')+'" disabled>'+esc(faces[i])+'</button>';}
+  var h='<div class="kd-grid" id="kd-grid" data-n="'+n+'">',i,s,fresh=kdPrev.length!==n||(!stt.some(Boolean)&&kdPrev.filter(function(v){return v===2;}).length>0),hit=[];
+  if(fresh)kdRun=0;
+  for(i=0;i<n;i++){s=stt[i];var p=fresh?0:kdPrev[i],fx=fresh&&!s?' fx-deal':s===1&&p!==1?' fx-open':s===2&&p!==2?' fx-match':!s&&p===1?' fx-close':'';
+    if(s===2&&p!==2&&!fresh)hit.push(i);
+    var hue=s?(String(faces[i]).codePointAt(0)*47)%360:0;
+    if(!s)h+='<button type="button" class="kd-c'+fx+'" style="--d:'+(i*18)+'ms" data-kd-c="'+i+'"'+(can?'':' disabled')+' aria-label="Kart '+(i+1)+'"><span class="kd-em">★</span></button>';
+    else h+='<button type="button" data-i="'+i+'" class="kd-c '+(s===2?'ok o'+(own&&own[i]>=0?own[i]:0):'up')+fx+'" style="--h:'+hue+'" disabled><span class="kd-fc">'+esc(faces[i])+'</span></button>';}
+  if(kdPrev.length===n&&!fresh){var closed=stt.some(function(v,k){return !v&&kdPrev[k]===1;});if(closed)kdRun=0;}
+  if(hit.length){kdRun++;var run=kdRun;setTimeout(function(){kdBurst(hit,run);},260);}
+  kdPrev=Array.prototype.slice.call(stt,0,n);
   return h+'</div>';
 }
 function fit(){
   var g=document.getElementById('kd-grid');if(!g)return;
-  var n=+g.dataset.n,w=(g.parentElement&&g.parentElement.clientWidth)||(innerWidth-24),top=g.getBoundingClientRect().top,hv=innerHeight-top-86,gap=6,best=0,bc=5,c,r,s;
+  var n=+g.dataset.n,w=((g.parentElement&&g.parentElement.clientWidth)||(innerWidth-24))-18,top=g.getBoundingClientRect().top,hv=innerHeight-top-86,gap=6,best=0,bc=5,c,r,s;
   for(c=4;c<=10;c++){r=Math.ceil(n/c);s=Math.floor(Math.min((w-(c-1)*gap)/c,(hv-(r-1)*gap)/r));if(s>best){best=s;bc=c;}}
   if(best<44){/* ekrana sığmır: toxunmaq üçün rahat ölçü saxla, səhifə bir az sürüşsün */
     for(c=10;c>=4;c--){s=Math.floor((w-(c-1)*gap)/c);if(s>=44){bc=c;best=s;break;}}
@@ -12541,16 +12554,14 @@ function recView(){
   return h+'<div class="kd-rl">'+a.map(function(x,i){var d=new Date(x.d);return '<div class="kd-rr"><i>'+(i+1)+'</i><b>⏱ '+fmtT(x.t)+'</b><span>❌ '+x.e+'</span><small>'+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()+'</small></div>';}).join('')+'</div>';
 }
 function hub(){
-  var sv=saved();
-  return '<div class="kd-top"><button class="btn ghost sm" data-kd="back">← Oyunlar</button><b>🃏 Kart Dueli</b><span class="tokp">🃏 '+KP.p+' Ball</span></div>'+
-  '<p class="sub">Eyni şəkilli cütləri rəqibdən əvvəl tap. Əvvəlcə kart sayını seç:</p>'+
+  var m=C.kdMode||'offline',off=m==='offline',sv=off?saved():null;
+  return '<div class="kd-top"><button class="btn ghost sm" data-kd="back">← Geri</button><b>🃏 Kart Dueli · '+(off?'Oflayn':m==='global'?'Qlobal':'Dostla')+'</b><span class="tokp">🃏 '+KP.p+' Ball</span></div>'+
+  '<p class="sub">Kart sayını seç:</p>'+
   '<div class="kd-sz">'+SZ.map(function(n){return '<button type="button" class="kd-szb'+(C.kdN===n?' on':'')+'" data-kd="n:'+n+'"><b>'+n+'</b><small>'+n/2+' cüt</small></button>';}).join('')+'</div>'+
-  '<div class="menu">'+(sv?mc('data-kd="resume"','▶️','Oflayn · davam et',sv.n+' kart · '+sv.found+'/'+sv.n/2+' cüt tapılıb'):'')+
-  mc('data-kd="solo"','📴','Oflayn · yeni oyun','Tək oyna, vaxt və səhvlər qeydə alınır')+
-  mc('data-kd="global"','🌍','Onlayn · təsadüfi rəqib','Eyni oyunu seçən rəqiblə avtomatik eşləş')+
-  mc('data-kd="friend"','👥','Onlayn · dostla','Kod ilə dostunu dəvət et')+
-  mc('data-kd="rec"','🏆','Oflayn rekordlar','30 / 42 / 48 kart üzrə ən yaxşı nəticələr')+'</div>'+
-  '<p class="sub kd-note">Onlayn oyunda kart sayını otağı quran oyunçu müəyyən edir. Qlobal sıralamaya «Qlobal sıralama» bölməsindən bax.</p>';
+  '<div class="menu">'+(off?(sv?mc('data-kd="resume"','▶️','Davam et',sv.n+' kart · '+sv.found+'/'+sv.n/2+' cüt tapılıb'):'')+
+    mc('data-kd="solo"','📴','Yeni oyun','Tək oyna, vaxt və səhvlər qeydə alınır')+mc('data-kd="rec"','🏆','Rekordlar','Ən yaxşı nəticələr'):
+    m==='global'?mc('data-kd="global"','🌍','Rəqib axtar','Avtomatik eşləşmə'):mc('data-kd="friend"','👥','Davam et','Kod ilə dostunu dəvət et'))+'</div>'+
+  (off?'':'<p class="sub kd-note">Kart sayını otağı quran oyunçu müəyyən edir.</p>');
 }
 /* ---------- Onlayn (mövcud mühərrikə qoşulma, host-avtoritar) ---------- */
 function kdNew(p0,p1){
@@ -12612,7 +12623,7 @@ var _xf=xViewFor;xViewFor=function(){return C.G&&C.G.g==='kartduel'?kdViewFor():
 var _ax=applyX;applyX=function(idx,act,i){if(C.G&&C.G.g==='kartduel'){kdApply(idx,act,i);return;}return _ax.apply(this,arguments);};
 var _xv=xView;xView=function(g){return g&&g.g==='kartduel'?gameView(g):_xv.apply(this,arguments);};
 var _er=ecoResult;ecoResult=function(g){var r=_er.apply(this,arguments);if(g&&g.g==='kartduel'&&C.mode==='online'&&!C.spectator){try{award(g);}catch(e){}}return r;};
-var _gs=gzStart;gzStart=function(){if(C.gid==='kartduel'){C.toast='';C.view='kd-hub';render();return;}return _gs.apply(this,arguments);};
+var _gs=gzStart;gzStart=function(){if(C.gid==='kartduel'){C.toast='';C.kdMode=(C.pm==='global'||C.pm==='friend')?C.pm:'offline';C.view='kd-hub';render();return;}return _gs.apply(this,arguments);};
 function paint(keep){
   var a=document.getElementById('app');if(!a)return;
   var v=C.view,h=v==='kd-solo'?soloView():v==='kd-rec'?recView():hub();
@@ -12847,6 +12858,23 @@ html body .kd-grid .kd-c.ok.o1{border-color:var(--pr,#eab308)}
 html body .kd-grid .kd-c:active:not([disabled]){transform:rotateX(12deg) translateY(4px) scale(.97);box-shadow:0 1px 0 #78350f,0 3px 6px rgba(0,0,0,.5)}
 html:not(.reduce-anim) body .kd-grid .kd-c.up.g3-flip{animation:kd3dflip .45s ease-out}
 @keyframes kd3dflip{0%{transform:rotateY(180deg) scale(1)}50%{transform:rotateY(90deg) translateY(-10px) scale(1.14)}100%{transform:rotateX(6deg) translateY(-3px)}}
+</style>
+<style id="kd-hd">
+html body .kd-grid{padding:12px 8px 16px;border-radius:20px;background:radial-gradient(ellipse at 50% 30%,#15803d,#065f46 55%,#022c22);box-shadow:inset 0 0 0 4px #b7791f,inset 0 0 0 6px #5b3a0e,inset 0 0 30px rgba(0,0,0,.6),0 10px 24px rgba(0,0,0,.4)}
+html body .kd-grid .kd-c{font-size:calc(var(--kd,52px)*.56);line-height:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+html body .kd-grid .kd-c:not(.up):not(.ok){background:radial-gradient(circle,#fde68a 0 17%,#b45309 18% 22%,transparent 23%),repeating-conic-gradient(from 0deg,rgba(255,255,255,.13) 0 10deg,transparent 10deg 20deg),linear-gradient(150deg,#4f46e5,#7c3aed 55%,#2e1065);border:2px solid #fcd34d;box-shadow:inset 0 0 0 3px #312e81,inset 0 0 0 4px #fbbf24,0 4px 0 #78350f,0 8px 12px rgba(0,0,0,.5)}
+.kd-em{color:#7c2d12;font-size:calc(var(--kd,52px)*.24);text-shadow:none}
+html body .kd-grid .kd-c.up,html body .kd-grid .kd-c.ok{opacity:1;background:radial-gradient(circle,hsl(var(--h),95%,82%) 0 30%,#fff 68%,#e2e8f0)}
+.kd-fc{filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+html body .kd-grid .kd-c.ok{box-shadow:0 0 0 3px #38bdf8,0 0 14px #38bdf8,0 4px 0 #0369a1}
+html body .kd-grid .kd-c.ok.o1{box-shadow:0 0 0 3px #fbbf24,0 0 14px #fbbf24,0 4px 0 #92400e}
+html:not(.reduce-anim) body .kd-grid .kd-c.fx-open{animation:kdO .34s cubic-bezier(.3,1.4,.5,1)!important}
+html:not(.reduce-anim) body .kd-grid .kd-c.fx-close{animation:kdO .28s ease-out!important}
+html:not(.reduce-anim) body .kd-grid .kd-c.fx-match{animation:kdM .6s ease-out!important}
+html:not(.reduce-anim) body .kd-grid .kd-c.fx-deal{animation:kdD .42s var(--d) cubic-bezier(.2,1.2,.4,1) backwards!important}
+@keyframes kdO{0%{transform:perspective(500px) rotateY(-90deg) scale(1.08)}100%{transform:perspective(500px) rotateY(0)}}
+@keyframes kdM{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg);filter:brightness(1.35)}65%{transform:scale(.96) rotate(4deg)}100%{transform:none}}
+@keyframes kdD{0%{opacity:0;transform:translateY(-70px) rotate(-25deg) scale(.5)}100%{opacity:1;transform:none}}
 </style>
 <style id="dm-ck-3d">
 /* sağa-sola əyilmə ləğv */
