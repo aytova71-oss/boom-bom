@@ -91,6 +91,7 @@ input,textarea,select{font-size:16px!important}
     <button class="tile" data-sec="sAdd"><i>🪙</i><span>Jeton əlavə et</span></button>
     <button class="tile" data-sec="sDel"><i>➖</i><span>Jeton sil</span></button>
     <button class="tile" data-sec="sBan"><i>🚫</i><span>Ban</span></button>
+    <button class="tile" data-sec="sHol"><i>🎉</i><span>Bayram təbrikləri</span></button>
     <button class="tile" data-sec="sBc"><i>📢</i><span>Elan göndər</span></button>
     <button class="tile" data-sec="sLog"><i>📜</i><span>Jurnal</span></button>
     <button class="tile" data-sec="sInbox"><i>🎁</i><span>Oyunçu müraciətləri</span></button>
@@ -188,6 +189,16 @@ input,textarea,select{font-size:16px!important}
     <div id="bdList"></div>
   </div>
 
+  <div id="sHol" class="sec hidden">
+    <h3>🎉 Bayram təbrikləri</h3>
+    <div id="holChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+    <input id="holTitle" maxlength="55" placeholder="Başlıq">
+    <textarea id="holBody" maxlength="500" placeholder="Təbrik mətni"></textarea>
+    <input id="holGift" type="number" inputmode="numeric" min="0" max="1000000" placeholder="Bayram hədiyyəsi: jeton (istəyə bağlı)">
+    <div id="holPrev" style="margin:10px 0;padding:22px 16px;border-radius:20px;text-align:center;color:#fff;border:2px solid #fde047;white-space:pre-line"></div>
+    <button class="btn" id="doHol">Bütün oyunçulara göndər</button>
+  </div>
+
   <div id="sBc" class="sec hidden">
     <h3>Hamıya elan</h3>
     <input id="bcTitle" maxlength="60" placeholder="Başlıq">
@@ -264,7 +275,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday'];
+const SECS=['sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday','sHol'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
@@ -358,6 +369,29 @@ async function bcList(){const box=$('bcList');try{const sn=await db.collection('
   sn.docs.forEach(d=>{const x=d.data(),row=el('div',null,'padding:8px 0;border-top:1px solid var(--bd)');row.appendChild(el('div',(x.title||'')+(x.gift?' · 🎁 '+x.gift+' jeton':''),'font-weight:700'));row.appendChild(el('div',x.body||''));
     const b=el('button','🗑️ Sil');b.className='btn red';b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Əminsən? Yenə bas';return}try{await db.collection('broadcasts').doc(d.id).delete();await log('elan-sil','hamı',String(x.title||''));toast('Elan silindi');bcList()}catch(e){toast('Silinmədi: '+e.message)}};row.appendChild(b);box.appendChild(row)})}catch(e){toast(e.message)}}
 $('doBcList').onclick=bcList;
+
+/* Bayram təbrikləri: elan kimi göndərilir, başlıqdakı işarəyə görə oyunda bayram pəncərəsi açılır */
+const HOL=[
+ ['🎄','Yeni il','Yeni iliniz mübarək!','Əziz oyunçular! Yeni 2027-ci il sizə sağlamlıq, sevinc və uğurlar gətirsin. Bizimlə olduğunuz üçün təşəkkür edirik!','#1e3a8a','#0f766e'],
+ ['🤝','Həmrəylik günü','Həmrəylik Gününüz mübarək!','31 Dekabr — Dünya Azərbaycanlılarının Həmrəyliyi Günü mübarək olsun! Birliyimiz daim olsun.','#0369a1','#15803d'],
+ ['🌱','Novruz','Novruz bayramınız mübarək!','Baharın gəlişi evinizə ruzi, bərəkət və şadlıq gətirsin!','#166534','#ca8a04'],
+ ['🌷','8 Mart','8 Mart mübarək!','Əziz xanımlar! Bayramınız mübarək, üzünüzdən təbəssüm əskik olmasın.','#be185d','#7c3aed'],
+ ['🌙','Ramazan','Ramazan bayramınız mübarək!','Ramazan bayramı münasibətilə sizə və ailənizə sülh, sağlamlıq və xoşbəxtlik arzulayırıq.','#312e81','#0f766e'],
+ ['🐑','Qurban','Qurban bayramınız mübarək!','Qurban bayramınız mübarək olsun! Niyyətləriniz qəbul olsun.','#14532d','#92400e'],
+ ['🇦🇿','Milli bayram','Bayramınız mübarək!','Müstəqil Azərbaycanımızın bayramı mübarək olsun!','#0284c7','#b91c1c']];
+let holI=0;
+function holPrev(){const h=HOL[holI],p=$('holPrev');p.style.background='linear-gradient(160deg,'+h[4]+','+h[5]+')';p.textContent=h[0]+'\n'+$('holTitle').value+'\n\n'+$('holBody').value+(Number($('holGift').value)>0?'\n\n🎁 +'+Math.floor($('holGift').value)+' jeton':'');}
+function holPick(i){holI=i;$('holTitle').value=HOL[i][2];$('holBody').value=HOL[i][3];[...$('holChips').children].forEach((b,k)=>b.className=k===i?'btn':'btn alt');holPrev();}
+HOL.forEach((h,i)=>{const b=document.createElement('button');b.type='button';b.textContent=h[0]+' '+h[1];b.style.cssText='width:auto;flex:none;margin:0';b.onclick=()=>holPick(i);$('holChips').appendChild(b)});
+['holTitle','holBody','holGift'].forEach(id=>$(id).addEventListener('input',holPrev));holPick(0);
+let holSure=0;
+$('doHol').onclick=async()=>{const t=$('holTitle').value.trim(),b=$('holBody').value.trim(),gf=Math.floor(Number($('holGift').value)||0),btn=$('doHol');
+  if(!t||!b){toast('Başlıq və mətn yaz');return}if(gf<0||gf>1000000){toast('Hədiyyə 0–1 000 000 aralığında olmalıdır');return}
+  if(Date.now()-holSure>4000){holSure=Date.now();btn.textContent='Əminsən? Yenə bas';setTimeout(()=>btn.textContent='Bütün oyunçulara göndər',4000);return}
+  holSure=0;btn.disabled=true;
+  try{await db.collection('broadcasts').add({title:(HOL[holI][0]+' '+t).slice(0,60),body:b.slice(0,500),by:ADMIN_NAME,ts:TS(),gift:gf});await log('elan','hamı',('Təbrik: '+t).slice(0,60)+(gf?' +'+gf+' jeton':''));toast('Təbrik göndərildi 🎉');$('holGift').value='';holPrev()}
+  catch(e){toast('Göndərilmədi: '+e.message)}
+  btn.disabled=false;btn.textContent='Bütün oyunçulara göndər'};
 
 /* Ad günləri */
 const bdMon='yanvar,fevral,mart,aprel,may,iyun,iyul,avqust,sentyabr,oktyabr,noyabr,dekabr'.split(',');

@@ -2607,12 +2607,29 @@ function grantWatch(){
     if(!BCW)BCW=fbDb.collection('broadcasts').orderBy('ts','desc').limit(3).onSnapshot(function(sn){
       sn.forEach(function(d){
         var x=d.data()||{};
-        if(!admSeen('b:'+d.id)&&!inboxHasSrc('b:'+d.id)){var gf=Math.trunc(Number(x.gift)||0);if(gf<0||gf>1000000)gf=0;inboxAdd(x.title||'Elan',(x.body||'')+(gf>0?'\n🎁 +'+fmt(gf)+' jeton hədiyyə':''),'bc','','b:'+d.id);toast('📣 '+(x.title||'Elan')+': '+(x.body||''),9000,true);if(gf>0){ECO.tokens=(+ECO.tokens||0)+gf;toast('🎁 +'+fmt(gf)+' jeton hədiyyə!',4500,true);}saveEco();
+        if(!admSeen('b:'+d.id)&&!inboxHasSrc('b:'+d.id)){var gf=Math.trunc(Number(x.gift)||0);if(gf<0||gf>1000000)gf=0;inboxAdd(x.title||'Elan',(x.body||'')+(gf>0?'\n🎁 +'+fmt(gf)+' jeton hədiyyə':''),'bc','','b:'+d.id);if(!bomHoliday(x.title,x.body,gf))toast('📣 '+(x.title||'Elan')+': '+(x.body||''),9000,true);if(gf>0){ECO.tokens=(+ECO.tokens||0)+gf;toast('🎁 +'+fmt(gf)+' jeton hədiyyə!',4500,true);}saveEco();
           d.ref.collection('reads').doc(ECO.id).set({ts:FV.serverTimestamp()}).catch(function(){});}
       });
     },function(){BCW=null;});
   }catch(e){}
 }
+/* Bayram təbriki pəncərəsi */
+function bomHoliday(title,body,gift){
+  var TH={'🎄':['#1e3a8a','#0f766e','❄'],'🤝':['#0369a1','#15803d','✦'],'🌱':['#166534','#ca8a04','🌸'],'🌷':['#be185d','#7c3aed','🌷'],'🌙':['#312e81','#0f766e','✨'],'🐑':['#14532d','#92400e','✨'],'🇦🇿':['#0284c7','#b91c1c','✦']},key=Object.keys(TH).filter(function(k){return String(title||'').indexOf(k)===0;})[0];
+  if(!key)return false;var th=TH[key],o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.88);display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden';
+  var cv=document.createElement('canvas');cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';cv.width=innerWidth;cv.height=innerHeight;o.appendChild(cv);
+  var card=document.createElement('div');card.style.cssText='position:relative;max-width:360px;width:100%;max-height:85vh;overflow:auto;padding:26px 20px;border-radius:28px;text-align:center;color:#fff;border:3px solid #fde047;box-shadow:0 8px 0 #92400e,0 0 40px #fde04766;background:linear-gradient(160deg,'+th[0]+','+th[1]+')';
+  function add(tag,txt,css){var e=document.createElement(tag);e.textContent=txt;e.style.cssText=css;card.appendChild(e);return e;}
+  add('div',key,'font-size:76px;line-height:1.1');add('h2',String(title).slice(key.length).trim(),'margin:12px 0;font-size:25px;color:#fde047');add('p',body||'','white-space:pre-line;line-height:1.55;margin:0 0 14px');
+  if(gift>0)add('div','🎁 +'+gift+' jeton hədiyyə','font-weight:900;font-size:20px;padding:10px;border-radius:14px;background:#0005;margin-bottom:14px');
+  add('button','Təşəkkürlər 🎉','width:100%;padding:13px;border:0;border-radius:16px;background:#fde047;color:#422006;font-weight:900;font-size:16px').onclick=function(){o.remove();};
+  o.appendChild(card);document.body.appendChild(o);if(card.animate)card.animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.05)',opacity:1},{transform:'scale(1)'}],{duration:600});
+  var c=cv.getContext('2d'),P=[],F=[],n=0;for(var i=0;i<45;i++)F.push({x:Math.random(),y:Math.random(),v:.001+Math.random()*.002,s:10+Math.random()*14});
+  (function frame(){if(!o.isConnected)return;var W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+    if(n++%38===0){var x=W*(.15+Math.random()*.7),y=H*(.08+Math.random()*.35),col='hsl('+(Math.random()*360|0)+',95%,65%)';for(var k=0;k<40;k++){var a=k/40*6.283,v=1.5+Math.random()*3;P.push({x:x,y:y,dx:Math.cos(a)*v,dy:Math.sin(a)*v,l:1,c:col});}}
+    P=P.filter(function(p){p.x+=p.dx;p.y+=p.dy;p.dy+=.05;p.l-=.016;if(p.l<=0)return false;c.globalAlpha=p.l;c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,2.5,0,7);c.fill();return true;});
+    c.globalAlpha=.75;c.fillStyle='#fff';F.forEach(function(f){f.y=(f.y+f.v)%1;c.font=f.s+'px serif';c.fillText(th[2],f.x*W,f.y*H);});c.globalAlpha=1;requestAnimationFrame(frame);})();
+  return true;}
 setTimeout(grantWatch,2500);setInterval(grantWatch,8000);
 function dbBase(){return DB_URL?DB_URL.replace(/\/$/,''):'';}
 function pubProfile(){var b=dbBase();if(!b||!window.fetch)return;fetch(b+'/profiles/'+ECO.id+'.json',{method:'PUT',body:JSON.stringify({n:profile.name,lv:lvOf(ECO.xp),k:ECO.tokens,t:Date.now()})}).catch(function(){});}
