@@ -6334,6 +6334,39 @@ document.addEventListener('pointerup',function(e){if(!el||!M)return;var b=el.que
   if(tool==='ham'){var tl=e.target.closest('.tl');if(tl&&pay(150)){var id=+tl.getAttribute('data-id');S.g.forEach(function(c){c.forEach(function(t,i){if(t.id===id)c.splice(i,1);});});tool='';paint(list());save();busy=true;chain(null,1);}return;}shoot(x);});
 var st=document.createElement('style');st.textContent='#nx3d *{pointer-events:auto}#nx3d .ov:empty{display:none!important}#nx3d{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(circle at 50% 20%,#1b2236,#05060a 70%);color:#fff;font-family:sans-serif;text-align:center;overflow:auto;touch-action:none;user-select:none;-webkit-user-select:none}#nx3d .rqw{width:min(94vw,52vh);margin:0 auto;padding:12px 0}#nx3d .gh{display:flex;justify-content:space-between;align-items:center}#nx3d .gh small{display:block;opacity:.7}#nx3d .sc{font-size:24px;font-weight:800;min-width:60px}#nx3d button{background:#1d2433;color:#fff;border:1px solid #3b465e;border-radius:14px;padding:10px 15px;font-size:15px;box-shadow:0 4px 0 #0b0e16}#nx3d button small{display:block;font-size:10px;opacity:.7}#nx3d input{font-size:18px;width:130px;padding:9px;margin-right:8px;text-align:center;text-transform:uppercase;border-radius:10px;user-select:text}#nx3d .pb{height:6px;background:#222b3d;border-radius:6px;margin:8px 0}#nx3d .pb i{display:block;height:100%;width:0;background:#43c463;border-radius:6px;transition:width .3s}#nx3d .bdw{perspective:900px}#nx3d .bd{position:relative;width:100%;background:repeating-linear-gradient(90deg,#0e1220 0 calc(20% - 4px),#05060a 0 20%);border-radius:14px;box-shadow:0 14px 30px #000,inset 0 0 0 2px #2a3350;transform:rotateX(7deg);transform-origin:50% 100%;overflow:hidden}#nx3d .bd.k{background:#141a2b;overflow:visible}#nx3d .tl{position:absolute;left:0;top:0;padding:3px;box-sizing:border-box;transition:transform .16s cubic-bezier(.2,.8,.3,1)}#nx3d .tl b,#nx3d .nxt b{display:flex;width:100%;height:100%;box-sizing:border-box;align-items:center;justify-content:center;border-radius:12px;font-size:clamp(14px,5.5vw,26px);color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.45);background:linear-gradient(160deg,rgba(255,255,255,.35),transparent 45%,rgba(0,0,0,.18)),var(--c);box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -3px 4px rgba(0,0,0,.25),0 5px 0 color-mix(in srgb,var(--c),#000 45%),0 8px 8px rgba(0,0,0,.45)}#nx3d .tl b{height:calc(100% - 5px)}#nx3d .tl.gone{opacity:0;transition:opacity .16s}#nx3d .new{animation:nxin .22s ease-out}#nx3d .pop{animation:nxpop .28s ease-out}@keyframes nxin{from{transform:scale(.2)}}@keyframes nxpop{40%{transform:scale(1.22) translateY(-4px)}}#nx3d .bar{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:16px}#nx3d .nxt{width:62px;height:62px}#nx3d .tip{opacity:.6;font-size:12px}#nx3d .ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;z-index:5}#nx3d .ov>div{background:#1b2236;border-radius:20px;padding:22px;width:80vw;max-width:340px}';document.head.appendChild(st);
 })();
+/* ===== Jetonla davam et ===== */
+var BBC=(function(){
+  var KEY='bb-cont-v1',PRICE={q3:{base:400,step:450},nr:{base:400,step:450}},box=null;
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return{};}}
+  function save(m){try{localStorage.setItem(KEY,JSON.stringify(m));}catch(e){}}
+  function price(game,id){return PRICE[game].base+PRICE[game].step*(load()[game+':'+id]||0);}
+  function reset(game,id){var m=load();delete m[game+':'+id];save(m);}
+  function close(){if(box){box.remove();box=null;}}
+  function show(o){
+    close();var done=false,el=box=document.createElement('div');
+    el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+    el.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(8,10,24,.82);display:flex;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto;box-sizing:border-box';
+    function btn(a,t,main,off){return '<button type="button" data-bbc="'+a+'"'+(off?' disabled':'')+' style="display:block;width:100%;min-height:50px;margin-top:10px;padding:10px;border-radius:14px;font:700 16px/1.3 system-ui,sans-serif;border:2px solid #f5b301;background:'+(main?'#f5b301':'transparent')+';color:'+(main?'#1b1400':'#fff')+';opacity:'+(off?.45:1)+'">'+t+'</button>';}
+    function view(confirm){
+      var p=price(o.game,o.id),bal=+ECO.tokens||0,low=bal<p,h;
+      if(!confirm)h='<h2 style="margin:0 0 8px">'+o.title+'</h2><p>'+o.info+'</p>'+btn('ask','Jetonla davam et ('+p+' 🪙)',1)+btn('re','Yenidən oyna')+btn('exit','Oyundan çıx');
+      else h='<h2 style="margin:0 0 8px">Davam edilsin?</h2><p>Qiymət: <b>'+p+' 🪙</b><br>Balansınız: <b>'+bal+' 🪙</b><br>'+(low?'<b style="color:#ff8a8a">Jeton çatmır: daha '+(p-bal)+' lazımdır.</b>':'Qalacaq: <b>'+(bal-p)+' 🪙</b>')+'</p><p>'+o.gain+'</p>'+btn('pay','Təsdiq et',1,low)+btn('back','Geri');
+      el.innerHTML='<div style="margin:auto;width:100%;max-width:340px;background:#1d2140;color:#fff;border-radius:20px;padding:20px;text-align:center;font:15px/1.6 system-ui,sans-serif">'+h+'</div>';
+    }
+    el.addEventListener('click',function(e){
+      var t=e.target.closest('[data-bbc]');if(!t||t.disabled||done)return;var a=t.getAttribute('data-bbc');
+      if(a==='ask')return view(true);if(a==='back')return view(false);
+      if(a==='pay'){
+        var p=price(o.game,o.id);if((+ECO.tokens||0)<p)return view(true);
+        done=true;ECO.tokens=(+ECO.tokens||0)-p;try{saveEco();}catch(x){}
+        var m=load(),k=o.game+':'+o.id;m[k]=(m[k]||0)+1;save(m);close();o.resume();return;
+      }
+      done=true;close();if(a==='re')o.replay();else o.exit();
+    });
+    view(false);document.body.appendChild(el);
+  }
+  return{show:show,reset:reset,close:close};
+})();
 /* ===== QADİENT Match-3 ===== */
 (function(){
 var el,L,B,ice,moves,goal,col,obs,score,busy,sel=null,uid=0,P,sx,sy,extra,SAVE='qadient-match3-save-v1',SV={max:1,st:{}};
@@ -6543,8 +6576,9 @@ function finale(){fin=moves;busy=true;sel=null;tool='';banner('🎉 QƏLƏBƏ!')
   function convert(){if(!free.length){moves=0;draw();return later(fire,400);}var i=free.pop();if(B[i]){B[i].s=Math.random()<.5?'h':'v';moves--;q3s('spark');draw();}later(convert,130);}
   function fire(){var i=-1;for(var k=0;k<64;k++){var t=B[k];if(t&&t!=='x'&&t.s&&!t.lock){i=k;break;}}if(i<0)return later(win,700);var set=new Set([i]);blast(set);clear(set,{},1);draw();later(function(){fall();draw();later(fire,g3Wait(220,420));},g3Wait(150,240));}
   later(convert,800);}
-function after(){if(goal<=0&&obs<=0)return finale();if(moves<=0)return q3s('lose'),end('<h2>Gediş bitdi</h2><p>Qalan: '+goal+' daş, '+Math.max(0,obs)+' maneə</p>'+(extra?'<button data-m="more">+5 gediş</button>':'')+'<button data-m="re">Yenidən</button><button data-m="map">Xəritə</button>');if(!anyMove()){shuffle();draw();}busy=false;}
-function win(){won=true;var left=fin!=null?fin:moves,sc=score+left*100,st=left>=P.moves*.3?3:left>=P.moves*.12?2:1,first=!SV.st[L];SV.st[L]=Math.max(SV.st[L]||0,st);SV.max=Math.max(SV.max,Math.min(DATA.length,L+1));save();q3s('win');if(g3on())g3Party();var rw=first?5+st*3:0;if(rw)try{addXp(15,rw);}catch(e){}
+function after(){if(goal<=0&&obs<=0)return finale();if(moves<=0){q3s('lose');busy=true;var g=gen;return BBC.show({game:'q3',id:L,title:'Gediş bitdi',info:'Səviyyə '+L+'. Qalan: '+goal+' daş, '+Math.max(0,obs)+' maneə',gain:'Lövhə və xallar saxlanılır, +5 gediş verilir.',
+  resume:function(){if(g!==gen||!el)return;moves=5;busy=false;if(!anyMove())shuffle();draw();},replay:function(){if(el)start(L);},exit:function(){if(el)act('x');}});}if(!anyMove()){shuffle();draw();}busy=false;}
+function win(){won=true;BBC.reset('q3',L);var left=fin!=null?fin:moves,sc=score+left*100,st=left>=P.moves*.3?3:left>=P.moves*.12?2:1,first=!SV.st[L];SV.st[L]=Math.max(SV.st[L]||0,st);SV.max=Math.max(SV.max,Math.min(DATA.length,L+1));save();q3s('win');if(g3on())g3Party();var rw=first?5+st*3:0;if(rw)try{addXp(15,rw);}catch(e){}
   end('<h2>🎉 Səviyyə '+L+'</h2><p class="q3-st">'+'⭐'.repeat(st)+'</p><p>Xal: '+sc+(rw?' · +'+rw+' jeton':'')+'</p>'+(L<DATA.length?'<button data-m="next">Növbəti ▶</button>':'')+'<button data-m="map">Xəritə</button>');}
 function end(h){busy=true;var o=$('.q3-ov');o.innerHTML='<div>'+h+'</div>';o.style.display='flex';}
 /* ===== Match-3 səs effektləri ===== */
@@ -6869,8 +6903,32 @@ function nrPay(rw){try{NRS.earned=(NRS.earned||0)+rw;nrSave();addXp(0,rw);lbReco
 function nrBoardPut(board,v,s,dir){/* qlobal sıralama (Firestore qaydası lazımdır) */
   try{if(typeof fbDb==='undefined'||!fbDb||!fbUser||!playerOwnerReady||!ECO.id)return;var prev=NRS.gb[board];if(prev!=null&&(dir==='asc'?v>=prev:v<=prev))return;s=String(s).replace(/ · (Sv|🪙).*$/,'').slice(0,20)+' · Sv '+Object.keys(NRS.car).length+' · 🪙 '+(NRS.earned||0);NRS.gb[board]=v;nrSave();
     fbDb.collection('gboards').doc(board).collection('players').doc(fbUser.uid).set({u:String(ECO.id),uid:fbUser.uid,n:String(profile.name||'Oyunçu').slice(0,14),v:v,s:String(s||'').slice(0,40),ts:Date.now()}).catch(function(e){console.warn('Board:',e&&e.code||e);NRS.gb[board]=prev;});}catch(e){}}
+function nrLvId(c){return c.mode+':'+(c.lv||(c.task&&c.task.id)||(c.zone!=null?c.zone:c.diff!=null?c.diff:c.min||(c.mode==='daily'?nrDay():0)));}
+function nrRevive(g,why){
+  if(NRG!==g)return;var st=g.st,gain=performance.now();
+  if(g.cfg.time)g.left=Math.max(g.left,0)+30000;
+  if(why==='moves')g.cfg=Object.assign({},g.cfg,{goal:Object.assign({},g.cfg.goal,{moves:g.cfg.goal.moves+5})});
+  if(!nrFindMove(st)){
+    var pairs=[];for(var i=0;i<49;i++)[i%7<6?i+1:-1,i<42?i+7:-1].forEach(function(j){if(j>0&&NRE.sel(st.b[i])&&NRE.sel(st.b[j]))pairs.push([i,j,st.b[i].v+st.b[j].v]);});
+    pairs.sort(function(x,y){return x[2]<y[2]?-1:x[2]>y[2]?1:0;});
+    if(!pairs.length)pairs=[[0,1]];
+    for(var n=0;n<Math.min(3,pairs.length);n++){var p=pairs[n],x=st.b[p[0]],y=st.b[p[1]],v=(x&&y&&x.v>y.v?x.v:y&&y.v)||2n;st.b[p[0]]=NRE.cell(v,'n');st.b[p[1]]=NRE.cell(v,'n');}
+  }
+  st.over=false;g.over=false;g.sel=[];g.hk=null;g.last=g.idle=gain;if(g.bot)g.bot.due=gain+g.cfg.bot.iv;
+  g.tm=setInterval(nrTick,250);nrAutosave();render();
+}
 function nrEnd(why){
-  var g=NRG;if(!g||g.over)return;g.over=true;clearInterval(g.tm);var st=g.st,c=g.cfg,mode=c.mode,res={icon:'🏁',title:'Oyun bitdi',lines:[],rw:0,win:false};
+  var g=NRG;if(!g||g.over)return;var c=g.cfg;
+  var lost=why!=='goal'&&c.mode!=='lab'&&!(c.mode==='bot'&&g.st.score>=g.bot.st.score);
+  if(!lost){BBC.reset('nr',nrLvId(c));return nrEndReal(why);}
+  g.over=true;clearInterval(g.tm);render();
+  function finish(act){if(NRG!==g)return;g.over=false;nrEndReal(why);var b=document.querySelector('[data-nr="'+act+'"]');if(b)b.click();if(act==='exit'&&!b){NRU.scr='menu';render();b=document.querySelector('[data-nr="exit"]');if(b)b.click();}}
+  BBC.show({game:'nr',id:nrLvId(c),title:why==='time'?'Vaxt bitdi':why==='moves'?'Gedişlər bitdi':'Gediləcək yer qalmadı',info:(c.lv?'Səviyyə '+c.lv+'. ':'')+'Xal: '+NRE.full(g.st.score),
+    gain:'Lövhə və xallar saxlanılır.'+(c.time?' +30 saniyə verilir.':'')+(why==='moves'?' +5 gediş verilir.':'')+(why==='over'?' Gediş açmaq üçün ən kiçik bloklardan bir neçəsi bərabərləşdirilir.':''),
+    resume:function(){nrRevive(g,why);},replay:function(){finish('again');},exit:function(){finish('exit');}});
+}
+function nrEndReal(why){
+  var g=NRG;if(!g)return;g.over=true;clearInterval(g.tm);var st=g.st,c=g.cfg,mode=c.mode,res={icon:'🏁',title:'Oyun bitdi',lines:[],rw:0,win:false};
   var prog=nrGoalProg(g),won=prog&&prog.done&&why==='goal';
   var rec=NRS.rec[mode]||(NRS.rec[mode]={score:'0',max:'0',plays:0});rec.plays++;NRS.st.plays++;
   if(why==='over')res.lines.push('<b>Gedişat qalmadı.</b> Yenidən başla!');var newRec=st.score>BigInt(rec.score);if(newRec)rec.score=st.score.toString();if(st.max>BigInt(rec.max))rec.max=st.max.toString();
