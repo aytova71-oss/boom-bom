@@ -3376,7 +3376,8 @@ function rulesFor(id){
  dom:['Domino','2 oyunçulu: hər kəsə 7 daş, qalan 14 daş bazardadır. 4 oyunçulu (botlarla): hər kəsə 7 daş verilir, bazar yoxdur — uyğun daş yoxdursa növbəni ötürürsən. Daşı seç, sonra qoymaq istədiyin uca (sol və ya sağ) toxun və ya daşı lövhəyə sürüşdür. Uyğun daşın yoxdursa bazardan daş götür (bazar bitibsə növbəni ötür). Əlindəki bütün daşları ilk bitirən qalib olur. Hər iki oyunçu ötürsə oyun bloklanır və daşlarındakı xalı az olan qazanır.'],
  code:['Rəqəm Kodu','Oyunda 2 ayrı rejim var. Oyuna başlamazdan əvvəl birini seçirsən.\n\n🔢 ORTAQ KOD: Gizli kodda 4 bir-birindən fərqli rəqəm var. İkiniz də eyni gizli kodu tapırsınız və növbə ilə təxmin edirsiniz. Hər rəqəm rənglənir: yaşıl = rəqəm kodda var və yeri düzdür, sarı = rəqəm kodda var, amma yeri səhvdir, boz = belə rəqəm kodda yoxdur. Məsələn kod 1234, təxmin 1350: 1 yaşıl, 3 sarı, 5 və 0 boz. Kodu ilk tapan qalib olur.\n\n🔐 ŞİFRƏ DUELU: Hər oyunçu gizli 4 (və ya 5) rəqəmli şifrə seçir, rəqəmlər təkrar ola bilər. Sonra növbə ilə rəqibin şifrəsini təxmin edirsiniz. Hər təxmindən sonra düzgün yerdə olan rəqəmlər yaşıl açılır, qalanlar gizli qalır. Hər oyunçu bir dəfə ipucu ala bilər: rəqibin bir rəqəmi açılır, amma növbə keçir. Rəqibin şifrəsini ilk tam tapan qalib olur. Bu rejim yalnız Qlobal, Dostla və Botla oynanır (Duelo rejimində gizli şifrə üçün ayrıca telefon lazımdır).']
  };
- return rules[id]||['Oyun qaydası','Bu oyun üçün qaydalar hələ əlavə edilməyib.'];
+ var more={"numemp": ["Rəqəm İmperiyası", "Məqsəd: eyni rəqəmli blokları birləşdirib daha böyük rəqəmlər yaratmaq və xal toplamaq.\n\nYanaşı duran 2–4 eyni rəqəmli bloku seç və «Birləşdir» düyməsinə bas. ✦ bloku istənilən rəqəmlə birləşir. Ardıcıl birləşmələr kombo yaradır. Mümkün gediş qalmayanda oyun bitir.\n\nRejimlər: Sonsuz və Klassik (vaxt yoxdur), Vaxt yarışı (1–10 dəqiqə), Karyera və Tapşırıqlar (hədəfi yerinə yetir), Sağ qalma (hər 8 birləşmədən sonra maneələr artır), 1024 (sürüşdürərək birləşdir). Topladığın xalla imperiyan böyüyür."], "q3": ["Match-3", "Yanaşı iki daşın yerini sürüşdürərək dəyiş və 3 və daha çox eyni daşı sıraya düz. Hər səviyyədə verilən gedişlər ərzində hədəfi tamamla.\n\nUzun sıralar xüsusi daş yaradır: raket, bomba, pərvanə və rəngli top. Xüsusi daşı istənilən tərəfə sürüşdürsən və ya ona toxunsan, işə düşür. İki xüsusi daşı birləşdirsən, daha güclü kombinasiya alınır. Səviyyəni bitirəndə qalan gedişlər raketə çevrilir."], "maze": ["3D Labirint", "Başlanğıcdan çıxışa gedən yolu tap. Joystiklə hərəkət et, ekranda barmağını sürüşdürərək dön. Qapıları açmaq üçün açar topla.\n\n🗺 yolu xəritədə göstərir, 🔦 bütün xəritəni açır, ✏️ iz qoyur, 👆 dönmə həssaslığını dəyişir.\n\n🕸 tələ yavaşladır, ⚡ sürət verir, 🌀 portal başqa yerə keçirir, 👻 kabus tutsa başlanğıca qayıdırsan və vaxtına 10 saniyə əlavə olunur. Bəzi divarlar açılıb-bağlanır."], "kartduel": ["Kart Dueli", "Növbən gələndə iki kart aç. Şəkillər eynidirsə, cüt sənin olur; fərqlidirsə, kartlar bağlanır. Kartların yerini yadda saxla.\n\nRəqiblə oyunda daha çox cüt tapan qalib gəlir. Oflayn rejimdə məqsəd bütün cütləri az səhvlə və tez tapmaqdır. 30, 42 və ya 48 kart seçmək olar."], "quiz": ["Milyonçu", "15 suala cavab ver. Hər düzgün cavab səni bir pillə yuxarı qaldırır. Çətinlik yaşasan, 3 köməkdən istifadə et.\n\n«Götür» düyməsi ilə qazandığını götürüb dayana bilərsən. Səhv cavab oyunu bitirir."], "car3d": ["Avto Yarış 3D", "Maşını sükanla və ya sağ/sol düymələri ilə idarə et. Yarış, parkinq və yük daşıma tapşırıqlarını yerinə yetirib jeton qazan.\n\nSürət həddini aşsan, polis səni axtara bilər: dayan və ya qaç. Qarajda maşınını dəyiş və təkmilləşdir."], "zb": ["Zəka və Bilik", "Sualları oxu və düzgün cavabı seç. Turnir və imtahan rejimlərində biliyini sına. Düzgün cavablar nəticəni artırır."], "yapboz": ["Yapboz", "Bir parça seç, sonra lövhədə onun yerinə toxun. Şəkli tam yığanda səviyyə tamamlanır və mükafat qazanırsan.\n\n«Nümunə» ilə hazır şəklə baxa bilərsən. Çox səhv etsən, səviyyə yenidən başlayır."]};
+ return rules[id]||more[id]||['Oyun qaydası','Bu oyun üçün qaydalar hələ əlavə edilməyib.'];
 }
 function gameName(){var g=GAMES.filter(function(x){return x.id===C.gid;})[0];return g?g.name+(C.gid==='code'?(C.cv==='duel'&&C.pm!=='duo'?' — Şifrə Duelu':' — Ortaq kod'):''):'';}
 function errView(){return C.pm==='global'?'pick-game':'online-setup';}
@@ -6833,6 +6834,7 @@ function nrTap(i){
 }
 function nrCommit(){
   var g=NRG;if(!g||g.over)return;var ck=NRE.check(g.st.b,g.sel);if(!ck.ok)return;
+  var rects=g.sel.map(function(i){var e=document.querySelector('[data-nr="tap:'+i+'"]');return e&&e.getBoundingClientRect();}).filter(Boolean),old=g.st.b.map(function(x){return x.k+x.v;});
   var before={tri:g.st.tri,quad:g.st.quad,sp:g.st.special},r=NRE.apply(g.st,g.sel,Math.floor(g.elapsed));g.sel=[];if(!r)return;
   g.fx={at:g.st.b.length,gain:r.gain,combo:r.combo,sum:r.sum};NRS.st.merges++;if(r.count===3)NRS.st.tri++;if(r.count===4)NRS.st.quad++;if(g.st.special>before.sp)NRS.st.special++;
   nrSnd(r.count===2?660:r.count===3?784:988,.14,'triangle',.12);try{if(navigator.vibrate)navigator.vibrate(r.count*8);}catch(e){}
@@ -6842,7 +6844,7 @@ function nrCommit(){
   if(prog&&prog.done){nrEnd('goal');return;}
   if(g.cfg.goal&&g.cfg.goal.moves&&g.st.moves>=g.cfg.goal.moves){nrEnd('moves');return;}
   if(g.st.over){nrEnd('over');return;}
-  nrAutosave();render();
+  g.chg=g.st.b.map(function(x,i){return x.k+x.v!==old[i];});nrAutosave();render();g.chg=null;nrJuice(g.st,r,rects);
 }
 function nrLockRandom(st,n){for(var k=0;k<n;k++){var i=Math.floor(st.rn()*49);if(st.b[i]&&st.b[i].k==='n'){st.b[i]={v:st.b[i].v,k:'l',l:1};}}if(!NRE.hasMove(st.b))st.over=true;}
 /* bitiş */
@@ -6894,22 +6896,37 @@ var NRM={
  daily:function(){nrStart({mode:'daily',title:'Gündəlik yarış',time:180000,sp:NRSP,seed:NRE.hash('daily'+nrDay())});},
  bot:function(d){nrStart({mode:'bot',diff:d,title:'🤖 Bot · '+['Asan','Normal','Çətin','Ekspert'][d],time:180000,sp:NRSP,bot:{lv:d,iv:[2600,1900,1400,1000][d]}});},
  survival:function(r){nrStart({mode:'survival',title:'Sağ qalma',sp:NRSPS,save:true},r);},
- lab:function(){nrStart({mode:'lab',title:'Sınaq laboratoriyası',sp:NRSP,spMul:2});},
  explore:function(z){nrStart({mode:'explore',zone:z,title:NRZONES[z].n,goal:{type:'max',v:NRZONES[z].v}});}
 };
 function nrCard(ic,t,sub,act,off){return '<button type="button" class="mz-mode'+(off?' off':'')+'" data-nr="'+(off?'x':act)+'"'+(off?' disabled':'')+'><i>'+ic+'</i><span><b>'+t+'</b><small>'+sub+'</small></span><em>'+(off?'🔒':'›')+'</em></button>';}
 function nrRec(m){var r=NRS.rec[m];return r?'Rekord: '+NRE.short(BigInt(r.score)):'Hələ oynanmayıb';}
+var NRCOL=['#e8eef7','#38bdf8','#22c55e','#facc15','#f97316','#ef4444','#ec4899','#a855f7','#4f46e5','#0f766e','#84cc16','#92400e','#be123c','#1e3a8a','#111827','#d4a017'];
+function nrLg(v){return Math.max(0,(v||2n).toString(2).length-2);}
+function nrEmp(){try{return JSON.parse(localStorage.getItem('bb-nr-emp'))||{sum:0,best:0};}catch(e){return{sum:0,best:0};}}
+var NRB=[[0,'⛺','Düşərgə'],[500,'🏠','Ev'],[2000,'🌾','Ferma'],[6000,'🏪','Bazar'],[15000,'🏛','Saray'],[40000,'🏰','Qala'],[100000,'🗼','Qüllə'],[300000,'🌆','Paytaxt'],[1000000,'👑','İmperiya']];
+function nrCity(){var m=nrEmp(),nx=NRB.filter(function(b){return b[0]>m.sum;})[0];return '<div style="margin:10px 0;padding:12px;border-radius:18px;background:linear-gradient(#1e3a8a,#0f766e);color:#fff;text-align:center;border:2px solid #fbbf24"><b>🏗 Sənin imperiyan</b><div style="font-size:28px;margin:6px 0;letter-spacing:3px">'+NRB.map(function(b){return m.sum>=b[0]?b[1]:'▫️';}).join('')+'</div><small>'+(nx?'Növbəti: '+nx[2]+' · '+Math.floor(m.sum)+' / '+nx[0]+' xal':'İmperiya tamamlandı!')+'</small></div>';}
+function nrFlash(t,sub,col){var d=document.createElement('div');d.style.cssText='position:fixed;left:6%;right:6%;top:34%;z-index:9999;pointer-events:none;text-align:center;color:#fff;text-shadow:0 3px 8px #000'+(col?';padding:18px;border-radius:24px;border:3px solid #fde047;background:'+col:'');d.innerHTML='<div style="font-size:34px;font-weight:900">'+t+'</div>'+(sub?'<div style="font-size:18px;font-weight:700">'+sub+'</div>':'');document.body.appendChild(d);
+  var ms=col?1900:950;if(d.animate)d.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.2},{transform:'scale(1)',opacity:1,offset:.8},{transform:'translateY(-30px)',opacity:0}],{duration:ms,fill:'forwards'});setTimeout(function(){d.remove();},ms);}
+function nrSpark(rects){rects.forEach(function(r){for(var k=0;k<10;k++){var d=document.createElement('i'),a=Math.random()*6.283,v=r.width*(.4+Math.random()*.8),x=r.left+r.width/2,y=r.top+r.height/2;d.style.cssText='position:fixed;left:'+(x-4)+'px;top:'+(y-4)+'px;width:8px;height:8px;border-radius:50%;z-index:9998;pointer-events:none;background:'+['#fde047','#fff','#38bdf8','#f472b6'][k%4];document.body.appendChild(d);
+  if(d.animate)d.animate([{transform:'none',opacity:1},{transform:'translate('+Math.cos(a)*v+'px,'+Math.sin(a)*v+'px) scale(.2)',opacity:0}],{duration:550,easing:'ease-out',fill:'forwards'});setTimeout(function(n){n.remove();},580,d);}});}
+function nrJuice(st,r,rects){nrSpark(rects);var m=nrEmp(),old=m.sum,best=m.best,max=Number(st.max);m.sum+=Number(r.gain)||0;var nb=NRB.filter(function(b){return b[0]>old&&b[0]<=m.sum;}).pop();
+  if(max>best)m.best=max;try{localStorage.setItem('bb-nr-emp',JSON.stringify(m));}catch(e){}
+  if(max>best&&max>=128)nrFlash('👑 '+NRE.short(st.max),'Yeni rekord rəqəm!',NRCOL[nrLg(st.max)%16]);
+  else if(nb)nrFlash(nb[1]+' '+nb[2],'İmperiyan böyüdü!','#0f766e');
+  else if(r.count===4)nrFlash('🔥 İmperator!');else if(r.count===3)nrFlash('✨ Əla!');else if(r.combo>=3)nrFlash('⚡ Kombo ×'+r.combo);
+  if(r.count>2){var bd=document.querySelector('.nr-board');if(bd&&bd.animate)bd.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:260});}}
 function nrTile(c,i,g){
   var s=c.k==='w'?'✦':NRE.short(c.v),k=g.sel.indexOf(i),h=nrHue(c.v||1n),st='';
   var cls='nr-t'+(k>=0?' sel':'')+(c.k!=='n'?' k-'+c.k:'');
-  if(c.k==='w')st='background:linear-gradient(135deg,#ff9bf0,#7a5cff,#37d6ff)';else st='background:linear-gradient(145deg,hsl('+h+',68%,56%),hsl('+h+',68%,34%))';
+  if(c.k==='w')st='background:linear-gradient(135deg,#ff9bf0,#7a5cff,#37d6ff)';else{var n=nrLg(c.v),bg=NRCOL[n%16],lt=[0,3,10].indexOf(n%16)>=0;st='background:linear-gradient(160deg,rgba(255,255,255,.38),rgba(255,255,255,0) 45%,rgba(0,0,0,.28)),'+bg+';color:'+(lt?'#14213d':'#fff')+';text-shadow:'+(lt?'none':'0 2px 3px rgba(0,0,0,.6)')+';border:2px solid '+(n>=9?'#fde047':'rgba(255,255,255,.45)')+';box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 3px 6px rgba(0,0,0,.4)'+(n>=9?',0 0 12px '+bg:'');}
+  if(g.chg&&g.chg[i])cls+=' nr-new';
   var badge=c.k==='g'?'★':c.k==='b'?'💣':c.k==='l'?'🔒':c.k==='f'?'❄️':'';
-  return '<button type="button" class="'+cls+'" style="'+st+';font-size:calc(100cqw/7*'+nrTileFs(s)+')" data-nr="tap:'+i+'">'+(k>=0?'<u>'+(k+1)+'</u>':'')+(badge?'<em>'+badge+'</em>':'')+'<span>'+s+'</span></button>';}
+  return '<button type="button" class="'+cls+'" style="'+st+';font-size:calc(100cqw/7*'+nrTileFs(s)+')" data-nr="tap:'+i+'">'+(k>=0?'<u>'+(k+1)+'</u>':'')+(badge?'<em>'+badge+'</em>':c.k==='n'&&nrLg(c.v)>=9?'<em>👑</em>':'')+'<span>'+s+'</span></button>';}
 function nrView(){
   var sc=NRU.scr,h='<div class="qz nrw"><div class="qz-chip"><span>🪙 '+(+ECO.tokens||0)+'</span></div>';
   var back=function(t,a){return '<button type="button" class="btn ghost sm" data-nr="'+a+'">'+t+'</button>';};
   if(sc==='menu'){
-    h+=back('← Oyunlar','exit')+'<div class="qz-hero"><div class="qz-logo">🔢</div><h2>Rəqəm İmperiyası</h2><p>Eyni rəqəmləri birləşdir, limitsiz böyüt.</p></div>';
+    h+=back('← Oyunlar','exit')+'<div class="qz-hero"><div class="qz-logo">🔢</div><h2>Rəqəm İmperiyası</h2><p>Eyni rəqəmləri birləşdir, limitsiz böyüt.</p></div>'+nrCity();
     h+='<h3 class="cg-h">Tək oyunçu</h3>';h+='<button type="button" class="mz-mode" data-nx="nx"><i>🚀</i><span><b>Rəqəm Atəşi</b><small>100 səviyyə</small></span><em>›</em></button><button type="button" class="mz-mode" data-nx="k"><i>🔢</i><span><b>1024</b><small>Sürüşdür, birləşdir</small></span><em>›</em></button>';
     h+=nrCard('♾','Sonsuz oyun',nrRec('endless')+(nrHasSave('endless')?' · ▶ yarımçıq var':''),'scr:endless');
     h+=nrCard('📘','Klassik oyun',nrRec('classic')+(nrHasSave('classic')?' · ▶ yarımçıq var':''),'scr:classic');
@@ -6919,7 +6936,6 @@ function nrView(){
     h+=nrCard('📅','Gündəlik yarış',NRS.st.daily[nrDay()]?'Bu gün oynanıb ✓':'Hamı üçün eyni lövhə · 60 🪙','daily');
     h+=nrCard('💀','Sağ qalma',nrRec('survival')+(nrHasSave('survival')?' · ▶ yarımçıq var':''),'scr:survival');
     h+=nrCard('🌌','Kəşfiyyat','6 mövzulu zona','scr:explore');
-    h+=nrCard('🧪','Sınaq laboratoriyası','Xüsusi blokları sına · reytinqə daxil deyil','lab');
     h+='<h3 class="cg-h">Rəqabət</h3>'+'<button type="button" class="mz-mode" data-nx="room"><i>🏠</i><span><b>Dostla otaq</b><small>2 oyunçu · 3 dəqiqə</small></span><em>›</em></button>';
     h+='<h3 class="cg-h">Profil</h3>'+nrCard('📊','Reytinq','Qlobal nəticələr','scr:lb')+nrCard('🏅','Nailiyyətlər',Object.keys(NRS.ach).length+' / '+NRACH.length,'scr:ach');
   }else if(sc==='endless'||sc==='classic'||sc==='survival'){
@@ -12514,13 +12530,10 @@ function grid(n,stt,faces,own,can){
 }
 function fit(){
   var g=document.getElementById('kd-grid');if(!g)return;
-  var n=+g.dataset.n,w=((g.parentElement&&g.parentElement.clientWidth)||(innerWidth-24))-18,top=g.getBoundingClientRect().top,hv=innerHeight-top-86,gap=6,best=0,bc=5,c,r,s;
-  for(c=4;c<=10;c++){r=Math.ceil(n/c);s=Math.floor(Math.min((w-(c-1)*gap)/c,(hv-(r-1)*gap)/r));if(s>best){best=s;bc=c;}}
-  if(best<44){/* ekrana sığmır: toxunmaq üçün rahat ölçü saxla, səhifə bir az sürüşsün */
-    for(c=10;c>=4;c--){s=Math.floor((w-(c-1)*gap)/c);if(s>=44){bc=c;best=s;break;}}
-    if(best<44){bc=4;best=Math.floor((w-3*gap)/4);}
-  }
-  g.style.setProperty('--kd',Math.min(best,86)+'px');g.style.gridTemplateColumns='repeat('+bc+',var(--kd))';
+  /* sabit düzülüş: 30 = 5×6, 42 = 6×7, 48 = 6×8 (sütun × cərgə) */
+  var n=+g.dataset.n,cols=n===30?5:6,rows=n/cols,w=((g.parentElement&&g.parentElement.clientWidth)||(innerWidth-24))-18,hv=innerHeight-g.getBoundingClientRect().top-86,gap=6;
+  var side=Math.floor((w-(cols-1)*gap)/cols),tall=Math.floor((hv-(rows-1)*gap)/rows);
+  g.style.gap=gap+'px';g.style.setProperty('--kd',Math.min(side,Math.max(tall,48),86)+'px');g.style.gridTemplateColumns='repeat('+cols+',var(--kd))';
 }
 window.addEventListener('resize',function(){fit();});
 /* ---------- Oflayn (tək) ---------- */
@@ -12876,6 +12889,7 @@ html:not(.reduce-anim) body .kd-grid .kd-c.fx-deal{animation:kdD .42s var(--d) c
 @keyframes kdM{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg);filter:brightness(1.35)}65%{transform:scale(.96) rotate(4deg)}100%{transform:none}}
 @keyframes kdD{0%{opacity:0;transform:translateY(-70px) rotate(-25deg) scale(.5)}100%{opacity:1;transform:none}}
 </style>
+<style id="nr-hd">html:not(.reduce-anim) body .nr-board .nr-t.nr-new{animation:nrPop .38s cubic-bezier(.3,1.6,.5,1)!important}@keyframes nrPop{0%{transform:translateY(-55%) scale(.6);opacity:.3}100%{transform:none;opacity:1}}html body .nr-board .nr-t.sel{transform:scale(1.08);outline:3px solid #fff;z-index:2}</style>
 <style id="dm-ck-3d">
 /* sağa-sola əyilmə ləğv */
 html.gyro-on:not(.reduce-anim) body .kd-grid{transform:none!important}
