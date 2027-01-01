@@ -7730,7 +7730,7 @@ function render(){   applyLogos();if(C.gid==='bus'&&C.pm==='friend'&&(C.view==='
       trow('sound','🔊','Səs','Toxunuş, qələbə və məğlubiyyət səsləri',settings.sound)+
       trow('vib','📳','Titrəmə','Telefonun titrəməsi',settings.vib)+trow('gyro','📱','Əyilmə effekti','Telefonu əyəndə oyun lövhələri 3D hərəkət edir',!!settings.gyro)+trow('reduce','🐢','Animasiyanı azalt','Çərçivə və üslub animasiyalarını söndürür (zəif telefonlar üçün)',!!settings.reduce)+'</div></div>'+
     '<div class="grp"><div class="gl">Bildirişlər</div><div class="card">'+trow('nFr','💬','Dost bildirişləri','Mesaj, dəvət və hədiyyə xəbərdarlıqları',settings.nFr!==false)+trow('nRes','🏆','Nəticə bildirişləri','Oyun bitəndə TP, jeton və XP xəbəri',settings.nRes!==false)+'</div></div>'+
-    '<div class="grp"><div class="gl">Məxfilik</div><div class="card">'+trow('hideOn','🙈','Oflayn görün','Dostlar səni onlayn görməsin',!!settings.hideOn)+trow('noReq','🚫','Dostluq istəklərini bağla','Yeni dostluq istəyi qəbul edilməsin',!!settings.noReq)+'</div></div>'+
+    '<div class="grp"><div class="gl">Məxfilik</div><div class="card"><button class="row" type="button" data-qlegal><span class="ri">📜</span><span class="rt"><b>Məxfilik və razılaşmalar</b><small>Bütün sənədlər</small></span><span class="chev">›</span></button>'+trow('hideOn','🙈','Oflayn görün','Dostlar səni onlayn görməsin',!!settings.hideOn)+trow('noReq','🚫','Dostluq istəklərini bağla','Yeni dostluq istəyi qəbul edilməsin',!!settings.noReq)+'</div></div>'+
     '<div class="grp"><div class="gl">Hesab təhlükəsizliyi</div><div class="card">'+(fbUser?'<button class="row" type="button" data-auth="out"><span class="ri">🚪</span><span class="rt"><b>Hesabdan çıx</b><small>Bulud yaddaşı silinmir</small></span></button>':'')+'<button class="row" type="button" data-sec="clearchat"><span class="ri">🧹</span><span class="rt"><b>Söhbət tarixçəsini sil</b><small>Bu cihazdakı mesaj və media</small></span></button></div></div>'+
     '<div class="grp"><div class="gl">Dil</div><div class="card"><button class="row" type="button" data-lang-open><span class="ri">🌐</span><span class="rt"><b>Dil</b><small>'+({'az':'🇦🇿 Azərbaycan','ru':'🇷🇺 Русский','tr':'🇹🇷 Türkçe','en':'🇬🇧 English'}[settings.lang||'az'])+'</small></span><span class="chev">›</span></button></div></div>'+
     '<div class="grp"><div class="gl">Rəng mövzusu</div><div class="card">'+
@@ -13509,6 +13509,54 @@ var st=document.createElement('style');st.textContent='.qc{display:inline-block;
 function fix(n){if(!n)return;if(n.nodeType===3){var v=n.nodeValue;if(v.indexOf('\uD83E\uDE99')<0)return;var p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(p.nodeName)||p.namespaceURI!=='http://www.w3.org/1999/xhtml')return;var parts=v.split('\uD83E\uDE99'),f=document.createDocumentFragment();parts.forEach(function(t,i){if(i){var s=document.createElement('i');s.className='qc';s.setAttribute('aria-label','jeton');f.appendChild(s);}if(t)f.appendChild(document.createTextNode(t));});p.replaceChild(f,n);return;}
  if(n.nodeType!==1||!n.textContent||n.textContent.indexOf('\uD83E\uDE99')<0)return;var w=document.createTreeWalker(n,4),a=[],x;while((x=w.nextNode()))a.push(x);a.forEach(fix);}
 new MutationObserver(function(l){l.forEach(function(m){if(m.type==='characterData')fix(m.target);else[].forEach.call(m.addedNodes,fix);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});fix(document.body);})();</script>
+<style id="ql-css">
+#ql{position:fixed;inset:0;z-index:2147483640;background:var(--bg,#030207);color:var(--text,#fff);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));font-size:15px;line-height:1.55;text-align:left}
+#ql .w{max-width:520px;margin:auto}#ql h2{font-size:22px;margin:4px 0 12px;color:var(--pr2,#f5bd36)}#ql h4{margin:14px 0 4px}#ql ul{padding-left:20px;margin:4px 0}
+#ql button{display:block;width:100%;margin:8px 0;padding:13px 14px;border-radius:12px;border:1px solid var(--pr,#b84dff);background:var(--card,#151020);color:inherit;font:inherit;text-align:left;cursor:pointer}
+#ql button.go{background:#7c3aed;border-color:#7c3aed;color:#fff;text-align:center;font-weight:700}#ql button:disabled{opacity:.4}
+#ql label{display:flex;gap:10px;margin:12px 0}#ql input{width:20px;height:20px;flex:none}
+</style>
+<script id="ql-js">(function(){
+var CK='qad_legal_docs',OV={};try{OV=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}
+function esc2(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function ov(i){var d=OV['d'+i];return d&&d.text?'<div style="white-space:pre-wrap">'+esc2(d.text)+'</div>':''}
+function pull(n){try{firebase.firestore().collection('legal').get().then(function(q){var o={};q.forEach(function(d){o[d.id]=d.data()});OV=o;try{localStorage.setItem(CK,JSON.stringify(o))}catch(e){}VER=(o.meta&&o.meta.ver)||'1.0';if(!get()&&!box)first()}).catch(function(){if(n<5)setTimeout(function(){pull(n+1)},4000)})}catch(e){if(n<5)setTimeout(function(){pull(n+1)},4000)}}
+var VER=(OV.meta&&OV.meta.ver)||'1.0',KEY='qad_legal_accept',MAIL='qradietnbot@gmail.com';
+function get(){try{var a=JSON.parse(localStorage.getItem(KEY));return a&&a.v===VER?a:null}catch(e){return null}}
+function p(t){return'<p>'+t+'</p>'}function ul(a){return'<ul><li>'+a.join('</li><li>')+'</li></ul>'}
+function take(k){try{var old=C.legal;C.legal=k;render();var m=document.querySelector('.legal-modal').cloneNode(true);C.legal=old;render();[].forEach.call(m.querySelectorAll('.erow,button,img'),function(e){e.remove()});return m.innerHTML}catch(e){return p('Mətn açıla bilmədi. Menyu → Hüquqi məlumatlar bölməsindən baxın.')}}
+var D=[
+['İstifadəçi razılaşması',function(){return take('terms')}],
+['Məxfilik siyasəti',function(){return take('privacy')}],
+['Toplanan məlumatlar',function(){return [['Hesab və profil','Oyunçu ID-si, ad, avatar, bio, istəyə görə ölkə, cins və doğum tarixi. Google/Facebook ilə girişdə e-poçt.'],['Oyun','Nəticələr, xal, səviyyə, jeton, əşyalar, statistika, ayarlar.'],['Fəaliyyət və cihaz','Oyun müddəti, giriş-çıxış vaxtı, onlayn status, əməliyyat sistemi, telefon modeli, brauzer, ekran ölçüsü, tətbiq növü.'],['Mesajlaşma və dəstək','Mesaj, şəkil, səs mesajı, şikayət və dəstək müraciəti.']].map(function(x){return'<details><summary><b>'+x[0]+'</b></summary>'+p(x[1])+p('Saxlanma müddəti hələ müəyyən edilməyib. Xidmət təminatçıları və düzəliş/silinmə hüququ barədə Məxfilik siyasətinə baxın.')+'</details>'}).join('')}],
+['İstifadə məqsədi',function(){return ul(['Profili göstərmək və dostların səni tanıması','İrəliləyişi bərpa etmək və reytinq qurmaq','Mesaj və dəvətləri çatdırmaq','Yaşı göstərmək və ad günü hədiyyəsi vermək','İstifadəni izləmək, səhv və sui-istifadəni araşdırmaq','Dəstək müraciətlərinə cavab vermək'])}],
+['Saxlanılma',function(){return p('Məlumatlar cihazda və Firebase buludunda saxlanılır. Avtomatik silinmə müddəti hazırda müəyyən edilməyib.')+p('Silinmə üçün oyunçu ID-ni '+MAIL+' ünvanına yaz.')}],
+['Paylaşılma',function(){return p('Xidmət üçün Firebase (Google), PeerJS və kitabxana serverləri (jsDelivr, cdnjs, Google) istifadə olunur. Xarici AI serveri qoşulubsa, sualların ora göndərilir.')+p('Qanun tələb etdikdə məlumat səlahiyyətli orqanlara verilə bilər.')}],
+['Oyun funksiyaları',function(){return ul(['Oyunlar və rejimlər','Profil, dostlar, mesajlaşma','Mağaza, çanta, jetonlar, hədiyyələr','Reytinq və QADİENT AI'])}],
+['Ödəniş və geri qaytarılma',function(){return p('Real pul ödənişi aktiv deyil. Aktiv ediləcəksə, ödəniş, ləğv və geri qaytarılma şərtləri əvvəlcədən burada dərc olunacaq.')}],
+['İcma və davranış qaydaları',function(){return ul(['Təhqir, təhdid, təqib və ayrı-seçkilik qadağandır','Spam, fırıldaq və saxta hədiyyə vədi qadağandır','Başqasının hesabına girmək olmaz','Bot, skript və boşluqdan sui-istifadə olmaz'])}],
+['Təhlükəsizlik',function(){return p('Parolunu, təsdiq kodunu və kart məlumatını heç kimə vermə. Birbaşa bağlantıda qarşı tərəf IP ünvanını görə bilər. Tam təhlükəsizlik zəmanəti verilmir.')}],
+['Hesabın məhdudlaşdırılması və silinməsi',function(){return p('Qayda pozuntusunda xəbərdarlıq, məzmunun silinməsi, funksiyanın məhdudlaşdırılması, müvəqqəti dayandırma və ya bağlanma tətbiq edilə bilər.')+p('Hesabın silinməsini '+MAIL+' ünvanından istəyə bilərsən. Qanunun tələb etdiyi bəzi qeydlər saxlanıla bilər.')}],
+['Şikayət və apellyasiya',function(){return p('Tətbiqdəki şikayət düyməsindən və ya '+MAIL+' ünvanından istifadə et. Hadisəni, oyunçu ID-ni və tarixi yaz. Qərara yenidən baxılmasını eyni ünvandan istəyə bilərsən.')}],
+['Yetkinlik yaşına çatmayanlar',function(){return p('Qanun tələb edirsə, valideynin və ya qanuni nümayəndənin razılığı lazımdır. Yetkinlik yaşına çatmayanlardan şəxsi məlumat, şəkil, parol və ya pul istəmək qadağandır.')}],
+['Müəlliflik hüquqları',function(){return p('QADİENT-in kodu, dizaynı, qrafikası, loqosu və mətnləri qorunur. Materiallardan yalnız şəxsi, qeyri-kommersiya məqsədilə istifadə edilə bilər.')}]
+];
+var box,gate;
+function draw(h){if(!box){box=document.createElement('div');box.id='ql';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');document.body.appendChild(box)}box.innerHTML='<div class="w">'+h+'</div>';box.scrollTop=0}
+function close(){box.remove();box=null}
+function on(id,f){box.querySelector(id).onclick=f}
+/* Admin qeydi (oyunçuya göstərilmir): ilkin layihədir, rəsmi operator yoxdur, hüquqi yoxlama lazımdır. */
+function doc(i,back){var h=ov(i)||D[i][1]();draw('<button id="qb">← Geri</button><h2>'+D[i][0]+'</h2>'+h);on('#qb',back)}
+function hub(){gate=false;var a=get();draw('<button id="qb">← Geri</button><h2>Məxfilik və razılaşmalar</h2>'+D.map(function(d,i){return'<button data-i="'+i+'">'+d[0]+'</button>'}).join('')+(a?p('<small>Qəbul edilib: '+new Date(a.at).toLocaleString('az')+'</small>'):''));on('#qb',close);[].forEach.call(box.querySelectorAll('[data-i]'),function(b){b.onclick=function(){doc(+b.dataset.i,hub)}})}
+function first(){gate=true;draw('<h2>QADİENT-ə xoş gəldin</h2>'+p('Strategiya, kart və məntiq oyunları, dostlar, mesajlaşma, mağaza və reytinq bir yerdə.')+'<h4>Əsas qaydalar</h4>'+ul(['Hörmətli ol','Dürüst oyna','Şəxsi məlumatını və parolunu paylaşma'])+'<h4>Məlumatların</h4>'+p('Profil, oyun nəticələri, fəaliyyət və cihaz məlumatı, mesajlar emal olunur: oyunun işləməsi, reytinq və təhlükəsizlik üçün.')+'<button id="qt">Razılaşmanı oxu</button><button id="qp">Məxfilik siyasətini oxu</button><label><input type="checkbox" id="c1">QADİENT Oyunçu Razılaşmasını oxudum və qəbul edirəm.</label><label><input type="checkbox" id="c2">QADİENT Məxfilik Siyasəti ilə tanış oldum.</label><button class="go" id="qy" disabled>Razıyam və davam et</button><button id="qn">Razı deyiləm / Çıxış</button>');
+var c1=box.querySelector('#c1'),c2=box.querySelector('#c2'),y=box.querySelector('#qy');c1.onchange=c2.onchange=function(){y.disabled=!(c1.checked&&c2.checked)};
+on('#qt',function(){doc(0,first)});on('#qp',function(){doc(1,first)});
+y.onclick=function(){try{localStorage.setItem(KEY,JSON.stringify({v:VER,at:new Date().toISOString(),status:'accepted'}))}catch(e){}close()};
+on('#qn',function(){draw('<h2>Razılaşma qəbul edilmədi</h2>'+p('Razılaşmanı qəbul etmədən oyundan istifadə etmək olmur. Tətbiqi bağlaya bilərsən.')+'<button id="qb">← Geri</button>');on('#qb',first);window.close()})}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-qlegal]')){e.preventDefault();e.stopPropagation();hub();return}
+var l=e.target.closest&&e.target.closest('[data-legal]');if(l){var i=l.dataset.legal==='privacy'?1:0;if(ov(i)){e.preventDefault();e.stopPropagation();doc(i,close)}}},true);
+if(!get())setTimeout(first,0);setTimeout(function(){pull(0)},2500);
+})();</script>
 </body>
 </html>
 

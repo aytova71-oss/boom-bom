@@ -81,6 +81,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sLegal"><i>⚖️</i><span>Hüquqi sənədlər və məxfilik</span></button>
     <button class="tile wide" data-sec="sAct"><i>📈</i><span>Oyunçu fəaliyyəti</span></button>
     <button class="tile wide" data-sec="sBl"><i>🏅</i><span>Nişan siyahısı</span></button>
     <button class="tile wide" data-sec="sTech"><i>⚙️</i><span>Texniki hesab</span></button>
@@ -139,7 +140,27 @@ input,textarea,select{font-size:16px!important}
     <div id="fxList"></div>
   </div>
 
-  <div id="sCheck" class="sec hidden">
+  <div id="sLegal" class="hidden">
+<h3>⚖️ Hüquqi sənədlər və məxfilik</h3>
+<p>Admin qeydi: ilkin layihədir (versiya 1.0). Rəsmi operator yoxdur, sənədlər hüquqşünas yoxlamasından keçməyib.</p>
+<select id="lgDoc" style="width:100%;padding:12px"><option value="d0">İstifadəçi razılaşması</option><option value="d1">Məxfilik siyasəti</option><option value="d2">Toplanan məlumatlar</option><option value="d3">İstifadə məqsədi</option><option value="d4">Saxlanılma</option><option value="d5">Paylaşılma</option><option value="d6">Oyun funksiyaları</option><option value="d7">Ödəniş və geri qaytarılma</option><option value="d8">İcma və davranış qaydaları</option><option value="d9">Təhlükəsizlik</option><option value="d10">Hesabın məhdudlaşdırılması və silinməsi</option><option value="d11">Şikayət və apellyasiya</option><option value="d12">Yetkinlik yaşına çatmayanlar</option><option value="d13">Müəlliflik hüquqları</option></select>
+<textarea id="lgText" rows="12" style="width:100%;box-sizing:border-box" placeholder="Boşdursa, oyundakı hazır mətn göstərilir"></textarea>
+<label style="display:block;margin:8px 0"><input type="checkbox" id="lgAgain" style="width:auto"> Oyunçulardan yenidən razılıq istənilsin</label>
+<button class="btn" id="lgPub">Yayımla</button>
+<div id="lgPrev" style="white-space:pre-wrap;margin-top:10px"></div>
+</div>
+<script>
+(function(){const q=i=>document.getElementById(i);let loaded='';
+async function load(){const id=q('lgDoc').value;loaded='';q('lgText').value='';q('lgPrev').textContent='';try{const d=await db.collection('legal').doc(id).get();if(q('lgDoc').value!==id)return;q('lgText').value=d.exists?d.data().text||'':'';q('lgPrev').textContent=q('lgText').value;loaded=id}catch(e){toast('Yüklənmədi: '+e.message)}}
+q('lgDoc').onchange=load;document.querySelector('[data-sec="sLegal"]').addEventListener('click',load);
+q('lgText').oninput=()=>q('lgPrev').textContent=q('lgText').value;
+q('lgPub').onclick=async()=>{const id=q('lgDoc').value,text=q('lgText').value.trim();if(loaded!==id){toast('Sənəd yüklənməyib, yenidən seç');return}
+try{const old=await db.collection('legal').doc(id).get();if(old.exists)await db.collection('legalHistory').add({doc:id,text:old.data().text||'',ts:TS()});
+await db.collection('legal').doc(id).set({text,by:admin.uid,ts:TS()});
+if(q('lgAgain').checked)await db.collection('legal').doc('meta').set({ver:String(Date.now())});
+q('lgAgain').checked=false;await log('hüquqi sənəd',id,'yayımlandı');toast('Yayımlandı')}catch(e){toast('Yayımlanmadı: '+e.message)}};})();
+</script>
+<div id="sCheck" class="sec hidden">
     <h3>Oyunçunu yoxla</h3>
     <button class="btn" id="doCheck">Yoxla</button>
     <button class="btn alt" id="doReset">🔓 ID bağlantısını sıfırla</button>
@@ -275,7 +296,7 @@ function getId(){const v=$('pid').value.trim();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.t
 function log(type,target,detail){return db.collection('adminLog').add({type,target,detail,uid:admin.uid,ts:TS()}).catch(()=>{})}
 
 /* Düymələr: basanda açılır, təkrar basanda bağlanır */
-const SECS=['sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday','sHol'];
+const SECS=['sAct','sBl','sTech','sFix','sCheck','sTick','sAdm','sMsg','sAdd','sDel','sBan','sBc','sLog','sInbox','sSup','sStat','sPromo','sBday','sHol','sLegal'];
 document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
   const id=t.dataset.sec,wasOpen=!$(id).classList.contains('hidden');
   SECS.forEach(s=>$(s).classList.add('hidden'));
