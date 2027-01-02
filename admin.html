@@ -330,7 +330,7 @@ document.querySelectorAll('.tile').forEach(t=>t.addEventListener('click',()=>{
 
 /* Giriş */
 $('login').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast(e.message));
-$('logout').onclick=()=>auth.signOut();
+$('logout').onclick=()=>{if(supUnsub){supUnsub();supUnsub=null}auth.signOut()};
 auth.onAuthStateChanged(async u=>{
   if(!u){admin=null;$('gate').classList.remove('hidden');$('panel').classList.add('hidden');$('who').textContent='';return}
   try{
@@ -349,8 +349,8 @@ $('doCheck').onclick=async()=>{
     const [o,w,b,p,bn]=await Promise.all([g('playerOwners'),g('wallets'),g('playerBadges'),g('publicProfiles'),g('bans')]);
     const box=$('profile');
     if(!o||!o.exists){box.textContent='Bu ID hələ oyunçu hesabına bağlanmayıb.';return}
-    const bd=(b&&b.exists)?b.data():{},pd=(p&&p.exists)?p.data():{},banned=bn&&bn.exists&&bn.data().banned===true;
-    box.textContent='ID: '+id+' · Ad: '+(pd.n||'?')+' · Səviyyə: '+(pd.lv||'?')+' · Mavi tik: '+(bd.verified?'var':'yox')+' · Admin nişanı: '+(bd.admin?'var':'yox')+' · Ban: '+(banned?('BƏLİ'+(bn.data().until?(bn.data().until>Date.now()?' (qalan ~'+Math.ceil((bn.data().until-Date.now())/60000)+' dəq)':' (müddət bitib)'):' (daimi)')):'yox');
+    const bd=(b&&b.exists)?b.data():{},wd=(w&&w.exists)?w.data():null,pd=(p&&p.exists)?p.data():{},banned=bn&&bn.exists&&bn.data().banned===true;
+    box.textContent='ID: '+id+' · Ad: '+(pd.n||'?')+' · Səviyyə: '+(pd.lv||'?')+' · Jeton: '+(wd&&wd.balance!=null?wd.balance:'?')+' · Mavi tik: '+(bd.verified?'var':'yox')+' · Admin nişanı: '+(bd.admin?'var':'yox')+' · Ban: '+(banned?('BƏLİ'+(bn.data().until?(bn.data().until>Date.now()?' (qalan ~'+Math.ceil((bn.data().until-Date.now())/60000)+' dəq)':' (müddət bitib)'):' (daimi)')):'yox');
     const h=await db.collection('bans').doc(id).collection('history').orderBy('ts','desc').limit(20).get();
     box.appendChild(el('div','BAN tarixçəsi:','font-weight:700;margin-top:10px'));
     if(h.empty)box.appendChild(el('div','Qeyd yoxdur.'));
