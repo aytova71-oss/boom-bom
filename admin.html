@@ -81,6 +81,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="btn alt" id="secBack">← Geri</button>
 <button class="btn" id="doBackup">💾 Ehtiyat nüsxəni yüklə</button>
 <div class="grid">
+    <button class="tile wide" data-sec="sImp"><i>👑</i><span>Dünya İmperiyası</span></button>
     <button class="tile wide" data-sec="sLegal"><i>⚖️</i><span>Hüquqi sənədlər və məxfilik</span></button>
     <button class="tile wide" data-sec="sCons"><i>🧾</i><span id="csTile">Razılaşmanı qəbul edənlər</span></button>
     <button class="tile wide" data-sec="sAct"><i>📈</i><span>Oyunçu fəaliyyəti</span></button>
@@ -252,6 +253,18 @@ q('lgAgain').checked=false;await log('hüquqi sənəd',id,'yayımlandı');toast(
     <button class="btn" id="doBc">Hamıya göndər</button>
     <button class="btn alt" id="doBcList">📋 Göndərilmiş elanlar</button>
     <div id="bcList"></div>
+  </div>
+
+  <div id="sImp" class="sec hidden">
+    <h3>Dünya İmperiyası</h3>
+    <button class="btn alt" id="impList">🏆 İlk 100 oyunçu (sərvətə görə)</button>
+    <div id="impRows" style="margin-top:10px"></div>
+    <input id="impId" maxlength="9" placeholder="Oyunçu ID: ABCD-1234" autocomplete="off">
+    <button class="btn alt" id="impFind">🔎 Oyununa bax</button>
+    <div id="impInfo" class="muted" style="white-space:pre-line;margin:8px 0"></div>
+    <input id="impSum" type="number" inputmode="numeric" min="1" max="1000000000" placeholder="Hədiyyə IMP">
+    <button class="btn" id="impGift">🎁 Pul göndər</button>
+    <button class="btn alt" id="impBlock">⛔ Blokla / blokdan çıxar</button>
   </div>
 
   <div id="sLog" class="sec hidden">
@@ -748,6 +761,23 @@ $('csPdf').onclick=async()=>{const r=rows();if(!r.length){toast('Qeyd yoxdur');r
 auth.onAuthStateChanged(u=>{if(!u){all=[];back();$('csList').textContent='';return}
   /* admin icazəsi təsdiqlənəndən sonra düymədə sayı göstər */
   let n=0;const w=setInterval(()=>{if(admin){clearInterval(w);fetchAll().catch(e=>console.warn(e))}else if(++n>40)clearInterval(w)},250)});
+})();
+</script>
+<script>
+(function(){
+const q=id=>document.getElementById(id),num=v=>(+v||0).toLocaleString('az');
+const pid=()=>{const v=q('impId').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)){toast('ID formatı: ABCD-1234');return null}return v};
+const run=f=>async()=>{if(!admin)return;try{await f()}catch(e){toast('Alınmadı: '+e.message)}};
+async function info(id){const [s,m]=await Promise.all([db.collection('imp_save').doc(id).get(),db.collection('imp_admin').doc(id).get()]);
+const x=m.exists?m.data():{};let t='Bu oyunçunun saxlanmış oyunu yoxdur';
+if(s.exists){let d={};try{d=JSON.parse(s.data().data)}catch(e){}t='Balans: '+num((d.bal||0)/100)+' IMP\nÜmumi qazanc: '+num((d.total||0)/100)+' IMP\nKlik: '+num(d.taps)+'\nObyekt: '+Object.keys(d.own||{}).length+'\nŞəhər: '+((d.cl||[]).length||1)}
+q('impInfo').textContent=id+'\n'+t+'\nAdmin hədiyyəsi: '+num(x.gift)+' IMP\nStatus: '+(x.block?'BLOKDA':'aktiv')}
+q('impList').onclick=run(async()=>{const sn=await db.collection('imp_lb').orderBy('w','desc').limit(100).get(),box=q('impRows');box.textContent=sn.empty?'Hələ oyunçu yoxdur':'';let i=0;sn.forEach(d=>{const x=d.data(),b=document.createElement('button');b.className='btn alt';b.textContent=(++i)+'. '+x.n+' · '+d.id+' · '+num(x.w)+' IMP';b.onclick=run(async()=>{q('impId').value=d.id;await info(d.id);q('impInfo').scrollIntoView()});box.appendChild(b)})});
+q('impFind').onclick=run(async()=>{const id=pid();if(id)await info(id)});
+q('impGift').onclick=run(async()=>{const id=pid(),n=Math.floor(+q('impSum').value);if(!id)return;if(!(n>0&&n<=1e9)){toast('Məbləğ 1 – 1 000 000 000');return}if(!confirm(id+' oyunçusuna '+num(n)+' IMP göndərilsin?'))return;
+await db.collection('imp_admin').doc(id).set({gift:firebase.firestore.FieldValue.increment(n),ts:TS()},{merge:true});log('imp-gift',id,num(n)+' IMP');q('impSum').value='';toast('Göndərildi');await info(id)});
+q('impBlock').onclick=run(async()=>{const id=pid();if(!id)return;const ref=db.collection('imp_admin').doc(id),m=await ref.get(),on=!(m.exists&&m.data().block);if(!confirm(id+(on?' bloklansın?':' blokdan çıxarılsın?')))return;
+await ref.set({block:on,ts:TS()},{merge:true});if(on)await db.collection('imp_lb').doc(id).delete();log(on?'imp-block':'imp-unblock',id,'Dünya İmperiyası');toast(on?'Bloklandı':'Blok götürüldü');await info(id)});
 })();
 </script>
 </body></html>
