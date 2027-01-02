@@ -13834,6 +13834,7 @@ function biz(gs){return B.map(function(b,i){return gs.indexOf(b[0])>=0&&!S.own[i
 function sv(ks){return ks.map(function(k){return btn('q'+k,SV[k][0],SV[k][1]+(count(k)?' ('+count(k)+')':''),cost(k))})}
 return grp('🏘️ Yaşayış',['<button data-a="L" class="'+(can(LAND)?'':'no')+'">🚩 Ərazi al<br>'+f(LAND)+'</button>'].concat(biz([1])))+grp('🏬 Ticarət',sv([12]).concat(biz([0,2])))+grp('💧 Su, qaz, işıq və xidmət',sv([0,1,2,3,4,5]))+grp('🌳 Abadlıq və əyləncə',sv([6,7,8,9,10]))}
 function panel(){var h='',q=pend();
+if(rs!==null||sel!==null||pick!==null||place!==null)h+='<button data-a="Z" style="display:block;width:100%;padding:12px;margin-bottom:10px">'+'✕ Bağla</button>';
 if(rs!==null)h+=resPanel();
 if(q!==null)h+=row(B[q][1],'Yer seçin: '+B[q][2],'Açıq yaşıl sahəyə toxunun');
 else if(place!==null)h+=row(SV[place][0],'Yer seçin: '+SV[place][1],f(cost(place)),'qx','Ləğv et',1);
@@ -13848,7 +13849,7 @@ if(tab==5)h=empire();
 if(tab==1){h=subs(['Mağaza','Əmlak','Şirkət','İşçi','Borsa']);if(sb<3)h+='<small>'+EV[ev()]+'</small>'+biz(sb);if(sb==3)W.forEach(function(w,i){h+=row(w[0],w[1],['Mağaza +10%','Mağaza +15%','Hamıya +10%','Hamıya +5%','Hamıya +5%'][i],'w'+i,S.w[i]?'✅':f(w[2]),S.w[i]||can(w[2]))});if(sb==4)h+=borsa()}
 if(tab==2)h=tasks();
 if(tab==3){h='<h3 style="text-align:center">👤 '+esc(who())+'</h3>'+carousel()+card3();['💳 Kartların hədləri','💎 Kolleksiya və prestij','📊 Statistika','🏆 Sıralama','🌍 İmperiya — dünya bazarları'].forEach(function(n,k){var on=sb==k,c='';if(on){if(k==0)CARD.forEach(function(x,i){c+=row(i<=card()?'✅':'🔒',(i+1)+'. '+x,f(CT[i])+' ümumi qazanc')});if(k==1)c=empire();if(k==2)c=report()+'<small>AZN burada yalnız oyun puludur, real pul deyil.</small>'+row('👥','Şəhər: '+pop()+' sakin','Məmnunluq '+happy()+'% · vergi +'+f(tax())+'/dəq')+stats()+row('📊','Statistika','Ümumi qazanc: '+f(tot())+'<br>Klik: '+S.taps+'<br>Obyekt: '+all());if(k==3)c=lbHtml();if(k==4){loadMap();c='<small>Açdığınız hər bazar bütün gəlirinizi 20% artırır.</small>'+(MAP?realMap():schema())+world()}}h+='<button data-s="'+k+'" aria-expanded="'+on+'" style="display:flex;justify-content:space-between;width:100%;margin-bottom:8px;padding:14px"><span>'+n+'</span><span>'+(on?'▲':'▼')+'</span></button>'+c})}
-m.innerHTML=h;if(tab==3)initCar();if(tab==0)initMap();}
+if(tab!==0)h='<button data-a="Z" style="display:block;width:100%;padding:12px;margin-bottom:10px">'+'← Şəhərə qayıt</button>'+h;m.innerHTML=h;if(tab==3)initCar();if(tab==0)initMap();}
 var sell='',nav;
 function act(a,b){var i=+a.slice(1),p;
 function pay(x){if(!can(x))return false;S.bal-=Math.round(x*100);return true}
@@ -13868,6 +13869,7 @@ if(a=='U'){var R=S.res[rs];if(!R||R.t===undefined||R.st>=HT[R.t][2])return;if(!p
 if(a=='V'){var R=S.res[rs];if(!R||R.t===undefined||R.st<HT[R.t][2]||R.live)return;R.live=1;S.last=all()||net()>0?S.last:Date.now();log('🔑 '+HT[R.t][0]+' əhaliyə verildi');toast('🎉 Sakinlər köçdü');save();head()}
 if(a[0]=='o'){rs=null;pick=null;sel=i;var t=el.querySelector('main').scrollTop;body();el.querySelector('main').scrollTop=t;return}
 if(a=='F'){var t=0,o;for(o in S.own)t+=fee(+o);if(t&&pay(t)){for(o in S.own)if(fee(+o))S.st[o]={s:100,c:100};log('🛠️ Bütün obyektlər təmir edildi');toast('Hamısı təmir edildi')}else toast('Balans çatmır')}
+if(a=='Z'){sel=rs=pick=place=null;if(tab!==0){tab=0;sb=0;nav()}else body();return}
 if(a=='zoom'){ZM=!ZM}
 else if(a=='mute'){S.mute=!S.mute;b.textContent=S.mute?'🔇':'🔊'}
 else if(a=='up'){if(S.up<7&&pay(CC[S.up]))S.up++}
@@ -13891,7 +13893,7 @@ function open(){if(el)return;cx=null;S=load();if(!S.px)market();tab=0;el=documen
 el.innerHTML='<header><button data-x aria-label="Geri">←</button><div id="ih"></div><button data-a="mute" aria-label="Səs">'+(S.mute?'🔇':'🔊')+'</button></header><main></main><nav>'+[[0,'🌆','Şəhər'],[1,'🏪','Mağaza'],[3,'👤','Profil']].map(function(n){return'<button data-t="'+n[0]+'">'+n[1]+'<br>'+n[2]+'</button>'}).join('')+'</nav>';
 document.body.appendChild(el);
 nav=function(){el.querySelectorAll('nav [data-t]').forEach(function(b){b.className=+b.dataset.t==tab?'on':''});body();el.querySelector('main').scrollTop=0};
-el.onclick=function(e){e.stopPropagation();if(moved&&e.target.closest('.city')){moved=0;return}var b=e.target.closest('button,[data-a],[data-t]');if(!b)return;if(b.hasAttribute('data-x')){cloud();clearInterval(timer);el.remove();el=null}else if(b.dataset.t){tab=+b.dataset.t;sb=tab==3?-1:0;nav()}else if(b.dataset.s){sb=tab==3&&sb==+b.dataset.s?-1:+b.dataset.s;if(tab==3&&sb==3)ranking();body()}else act(b.dataset.a,b)};
+el.onclick=function(e){e.stopPropagation();if(moved&&e.target.closest('.city')){moved=0;return}var b=e.target.closest('button,[data-a],[data-t]');if(!b)return;if(b.hasAttribute('data-x')&&(tab!==0||rs!==null||sel!==null||pick!==null||place!==null))act('Z',b);else if(b.hasAttribute('data-x')){cloud();clearInterval(timer);el.remove();el=null}else if(b.dataset.t){tab=+b.dataset.t;sb=tab==3?-1:0;nav()}else if(b.dataset.s){sb=tab==3&&sb==+b.dataset.s?-1:+b.dataset.s;if(tab==3&&sb==3)ranking();body()}else act(b.dataset.a,b)};
 tick();nav();synced=null;cloud();var k=0;timer=setInterval(function(){tick();if(el&&k%30==29)cloud();if(el&&Date.now()-sent>60000){var q=push();if(q)q.catch(function(){})}if(++k%5==0){market();save();if(tab==1&&sb==4){var y=el.querySelector('main').scrollTop;body();el.querySelector('main').scrollTop=y}}},1000)}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-imp]')){e.preventDefault();e.stopPropagation();open()}},true);
 })();
