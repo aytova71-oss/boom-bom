@@ -148,12 +148,56 @@ input,textarea,select{font-size:16px!important}
 <label style="display:block;margin:8px 0"><input type="checkbox" id="lgAgain" style="width:auto"> Oyunçulardan yenidən razılıq istənilsin</label>
 <button class="btn" id="lgPub">Yayımla</button>
 <div id="lgPrev" style="white-space:pre-wrap;margin-top:10px"></div>
+<div class="r2"><button class="btn alt" id="lgWho">🧾 Razılaşma qəbul qeydləri</button><button class="btn alt" id="lgArc">🗂 Arxiv</button></div>
+<div id="lgOut" style="margin-top:10px"></div>
+<div id="csBox" class="hidden">
+<input id="csPid" placeholder="Oyunçu ID"><input id="csDev" placeholder="Cihaz ID (DEV-…)">
+<input id="csDoc" placeholder="Sənəd adı"><input id="csVer" placeholder="Versiya (məs. 1.0)">
+<select id="csSt"><option value="">Status: hamısı</option><option>Qəbul edilib</option></select>
+<label class="fl">Başlanğıc (Bakı vaxtı)</label><input type="datetime-local" id="csFrom">
+<label class="fl">Son (Bakı vaxtı)</label><input type="datetime-local" id="csTo">
+<button class="btn" id="csGo">Axtar</button>
+<div class="r2"><button class="btn alt" id="csCsv">CSV ixrac</button><button class="btn alt" id="csPdf">PDF ixrac</button></div>
+<div id="csList"></div></div>
+<style>#csPrint{display:none}@media print{body>*{display:none!important}body>#csPrint{display:block!important;color:#000;font-size:11px}body{background:#fff!important}#csPrint div{border-top:1px solid #999;padding:6px 0;white-space:pre-line;break-inside:avoid}}</style>
 </div>
 <script>
 (function(){const q=i=>document.getElementById(i);let loaded='';
 async function load(){const id=q('lgDoc').value;loaded='';q('lgText').value='';q('lgPrev').textContent='';try{const d=await db.collection('legal').doc(id).get();if(q('lgDoc').value!==id)return;q('lgText').value=d.exists?d.data().text||'':'';q('lgPrev').textContent=q('lgText').value;loaded=id}catch(e){toast('Yüklənmədi: '+e.message)}}
 q('lgDoc').onchange=load;document.querySelector('[data-sec="sLegal"]').addEventListener('click',load);
 q('lgText').oninput=()=>q('lgPrev').textContent=q('lgText').value;
+const vt=v=>/^\d{12,}$/.test(v)?new Date(+v).toLocaleString('az'):v;
+let csRows=[],csDesc='';
+const baku=t=>t&&t.toDate?t.toDate().toLocaleString('az',{timeZone:'Asia/Baku'})+' (Bakı)':'—',utc=t=>t&&t.toDate?t.toDate().toISOString().replace('T',' ').slice(0,19)+' UTC':'—';
+/* audit yazılmasa, qeydlər göstərilmir və ixrac olunmur */
+const audit=(type,detail)=>db.collection('adminLog').add({type,target:'legalAccept',detail:String(detail).slice(0,300),uid:admin.uid,ts:TS()});
+const csLine=x=>(x.id||'—')+'\nOyunçu: '+(x.u||'—')+' · Cihaz: '+(x.dev||'—')+'\n'+[x.model,x.os].filter(Boolean).join(' / ')+'\n'+(x.doc||'—')+' · versiya '+(x.v||'—')+' · '+(x.status||'—')+'\n'+baku(x.ts)+' · '+utc(x.ts)+' · '+(x.tz||'—')+'\nSHA-256: '+(x.hash||'—');
+const sha=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),b=>b.toString(16).padStart(2,'0')).join('');
+function csDraw(){const box=q('csList');box.textContent='';box.appendChild(el('div','Tapıldı: '+csRows.length,'font-weight:700;margin:10px 0'));
+csRows.forEach(x=>{const r=el('div',null,'padding:10px 0;border-top:1px solid var(--bd);word-break:break-all');r.appendChild(el('div',csLine(x),'white-space:pre-line'));
+const h=el('button','📱 Bu oyunçunun tarixçəsi');h.className='btn alt';h.onclick=()=>{['csDev','csDoc','csVer','csSt','csFrom','csTo'].forEach(i=>q(i).value='');q('csPid').value=x.u||'';q('csGo').click()};
+const t=el('button','📄 Qəbul edilən mətn');t.className='btn alt';const out=el('div',null,'white-space:pre-wrap');
+t.onclick=async()=>{try{await audit('consent-text',x.id);const s=await db.collection('legalSnap').doc(String(x.hash)).get();if(!s.exists){out.textContent='Mətn tapılmadı.';return}const raw=s.data().text||'';const doc=new DOMParser().parseFromString(raw.replace(/<\/(p|h2|h4|li|summary)>|<br>/g,'$&\n'),'text/html');out.textContent=((await sha(raw))===x.hash?'✅ Hash uyğundur':'❌ Hash uyğun DEYİL')+'\n\n'+doc.body.textContent}catch(e){toast(e.message)}};
+r.append(h,t,out);box.appendChild(r)})}
+q('lgWho').onclick=()=>{if(!q('csBox').classList.toggle('hidden'))q('csGo').click()};
+q('csGo').onclick=async()=>{const box=q('csList');box.textContent='Yüklənir…';csRows=[];
+try{const pid=q('csPid').value.trim().toUpperCase(),dev=q('csDev').value.trim().toUpperCase(),dn=q('csDoc').value.trim().toLowerCase(),ver=q('csVer').value.trim(),st=q('csSt').value,f=q('csFrom').value,t=q('csTo').value;
+const from=f?Date.parse(f+':00+04:00'):0,to=t?Date.parse(t+':59+04:00')+999:Infinity,col=db.collection('legalAccept');
+let ref;if(pid)ref=col.where('u','==',pid);else if(dev)ref=col.where('dev','==',dev);else{ref=col;if(f)ref=ref.where('ts','>=',new Date(from));if(t)ref=ref.where('ts','<=',new Date(to));ref=ref.orderBy('ts','desc').limit(1000)}
+csDesc='ID='+pid+' cihaz='+dev+' sənəd='+dn+' versiya='+ver+' status='+st+' '+f+'..'+t;
+await audit('consent-view',csDesc);
+const sn=await ref.get();const ms=x=>x.ts&&x.ts.toMillis?x.ts.toMillis():0;
+csRows=sn.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>(!pid||x.u===pid)&&(!dev||x.dev===dev)&&(!dn||String(x.doc||'').toLowerCase().includes(dn))&&(!ver||x.v===ver)&&(!st||x.status===st)&&ms(x)>=from&&ms(x)<=to).sort((a,b)=>ms(b)-ms(a));
+csDraw();if(!pid&&!dev&&sn.size>=1000)box.prepend(el('div','Yalnız son 1000 qeyd yoxlanıldı. Tarix aralığını daralt.','color:var(--er)'))}
+catch(e){box.textContent='';toast('Yüklənmədi: '+e.message)}};
+q('csCsv').onclick=async()=>{if(!csRows.length){toast('Əvvəlcə axtarış et');return}try{await audit('consent-export','CSV '+csRows.length+' · '+csDesc);
+const cell=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+const rows=[['Qeyd ID','Oyunçu ID','Cihaz ID','Model','OS','Sənəd','Versiya','Status','UTC','Bakı','Saat qurşağı','SHA-256']].concat(csRows.map(x=>[x.id,x.u,x.dev,x.model,x.os,x.doc,x.v,x.status,utc(x.ts),baku(x.ts),x.tz,x.hash]));
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='razilasma-qeydleri.csv';document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Alınmadı: '+e.message)}};
+q('csPdf').onclick=async()=>{if(!csRows.length){toast('Əvvəlcə axtarış et');return}try{await audit('consent-export','PDF '+csRows.length+' · '+csDesc);
+let p=q('csPrint');if(!p){p=el('div');p.id='csPrint';document.body.appendChild(p)}p.textContent='';p.appendChild(el('h3','QADİENT · Razılaşma qəbul qeydləri'));csRows.forEach(x=>p.appendChild(el('div',csLine(x))));window.print()}catch(e){toast('Alınmadı: '+e.message)}};
+q('lgArc').onclick=async()=>{const box=q('lgOut'),id=q('lgDoc').value;box.textContent='Yüklənir…';try{const sn=await db.collection('legalHistory').where('doc','==',id).get();const rows=sn.docs.map(d=>d.data()).sort((a,b)=>(b.ts?b.ts.toMillis():0)-(a.ts?a.ts.toMillis():0));box.textContent=rows.length?'':'Bu sənədin arxivi boşdur.';rows.forEach(x=>{const d=document.createElement('details');d.appendChild(el('summary',fmtT(x.ts)+' tarixində əvəz edilib'));d.appendChild(el('div',x.text||'(boş)','white-space:pre-wrap;padding:8px 0'));box.appendChild(d)})}catch(e){box.textContent='';toast('Yüklənmədi: '+e.message)}};
+q('lgDoc').addEventListener('change',()=>q('lgOut').textContent='');
 q('lgPub').onclick=async()=>{const id=q('lgDoc').value,text=q('lgText').value.trim();if(loaded!==id){toast('Sənəd yüklənməyib, yenidən seç');return}
 try{const old=await db.collection('legal').doc(id).get();if(old.exists)await db.collection('legalHistory').add({doc:id,text:old.data().text||'',ts:TS()});
 await db.collection('legal').doc(id).set({text,by:admin.uid,ts:TS()});
